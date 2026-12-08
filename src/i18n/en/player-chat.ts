@@ -170,4 +170,10 @@ export const playerChat: Record<string, string> = {
   "{name} wieder abonnieren ({n} Monate bisher)": "Resubscribe to {name} ({n} months so far)",
   "{name} abonnieren": "Subscribe to {name}",
   "Abo": "Sub",
+  // Raids
+  "{from} hat {to} geraidet": "{from} raided {to}",
+  "{from} raidet {to}": "{from} is raiding {to}",
+  "mit {n} Zuschauern": "with {n} viewers",
+  "Mit raiden": "Join raid",
+  "Hierbleiben": "Stay here",
 };

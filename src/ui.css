@@ -519,3 +519,10 @@ button.brand:hover { background: var(--bg-4) !important; }
 .turbo-head h3 { margin: 0; color: var(--text); }
 .turbo-box p { margin: 8px 0; line-height: 1.45; }
 .turbo-active { color: #3ecf8e; font-weight: 600; }
+
+/* Raid-Hinweis im Player */
+.raid-banner { position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 8px 10px; border-radius: 10px; background: rgba(24, 24, 27, 0.92); border: 1px solid var(--accent); box-shadow: 0 4px 18px rgba(0,0,0,0.5); }
+.raid-banner img { width: 34px; height: 34px; border-radius: 50%; flex: none; }
+.raid-banner .raid-text { display: flex; flex-direction: column; min-width: 0; }
+.raid-banner .raid-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.raid-banner button { white-space: nowrap; }

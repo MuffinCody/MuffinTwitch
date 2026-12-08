@@ -64,6 +64,8 @@ export interface Settings {
   restoreChannels: boolean;
   /** beim Start nach Updates suchen */
   autoUpdateCheck: boolean;
+  /** Bei Raids automatisch zum Ziel-Kanal wechseln (wie auf twitch.tv) */
+  autoRaid: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -107,6 +109,7 @@ const DEFAULTS: Settings = {
   shortcutsEnabled: true,
   restoreChannels: true,
   autoUpdateCheck: true,
+  autoRaid: false,
 };
 
 /** Merkt, dass ein Kanal gerade geschaut wird (+ Minuten). */

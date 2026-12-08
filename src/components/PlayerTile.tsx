@@ -7,6 +7,7 @@ import { t, locale } from "../lib/i18n";
 import { playerBus, type PlayerAction } from "../lib/shortcuts";
 import { toggleFollow, useFollow } from "../lib/follows";
 import { SubButton } from "./SubButton";
+import { RaidBanner } from "./RaidBanner";
 
 interface Props {
   login: string;
@@ -23,6 +24,8 @@ interface Props {
   /** Stream Together: Partner dieses Streams */
   together?: HelixUser[];
   onOpenPartner(login: string): void;
+  /** Raid: Stream durch den Ziel-Kanal ersetzen */
+  onRaidAlong(to: string): void;
   /** Twitch-ID des Kanals (für Folgen) */
   channelId?: string;
   onAudio(): void;
@@ -308,6 +311,8 @@ export function PlayerTile(p: Props) {
           )}
         </div>
       )}
+
+      <RaidBanner login={p.login} name={p.info?.user_name ?? p.login} onRaidAlong={p.onRaidAlong} />
 
       {osd && (
         <div key={osd.n} className="osd">

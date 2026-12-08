@@ -609,6 +609,12 @@ export function SettingsDialog({ auth, initialTab, onClose, onAuthChanged }: Pro
             <h3>{t("Wiedergabe")}</h3>
             <Check label={t("Niedrige Latenz")} hint={t("holt Verzögerung automatisch auf")} checked={s.lowLatency} onChange={(v) => updateSettings({ lowLatency: v })} />
             <Check label={t("Multiview: nur den angeklickten Stream hörbar")} checked={s.audioFocus} onChange={(v) => updateSettings({ audioFocus: v })} />
+            <Check
+              label={t("Bei Raids automatisch mitgehen")}
+              hint={t("sonst entscheidest du per „Mit raiden“-Knopf im Player")}
+              checked={s.autoRaid}
+              onChange={(v) => updateSettings({ autoRaid: v })}
+            />
             <label className="row">
               <span className="row-label">{t("Standardqualität")}</span>
               <select value={s.defaultQuality} onChange={(e) => updateSettings({ defaultQuality: e.target.value as "auto" | "source" })}>

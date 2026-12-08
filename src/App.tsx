@@ -20,6 +20,7 @@ import { SearchBox } from "./components/SearchBox";
 import { UserMenu } from "./components/UserMenu";
 import { DropsButton } from "./components/DropsButton";
 import { checkForUpdates, useUpdate } from "./lib/updates";
+import { onRaidStarted, watchRaids } from "./lib/raids";
 import { loadUserTwitchEmotes, resetUserTwitchEmotes } from "./lib/emotes";
 import { BrowseView, type BrowseTarget } from "./components/BrowseView";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -383,6 +384,36 @@ export default function App() {
   const closeChannel = (login: string) => setChannels((prev) => prev.filter((c) => c !== login));
 
   /** Multiview: zwei Streams tauschen die Plätze (per Maus gezogen). */
+  // ---------- Raids ----------
+  useEffect(() => {
+    watchRaids(channels);
+  }, [channels.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Mit raiden: Stream an derselben Stelle durch den Ziel-Kanal ersetzen (Layout, Ton und Chat gehen mit). */
+  const raidAlong = (from: string, to: string) => {
+    setChannels((prev) => {
+      const i = prev.indexOf(from);
+      if (i < 0) return prev;
+      if (prev.includes(to)) return prev.filter((c) => c !== from);
+      const next = [...prev];
+      next[i] = to;
+      return next;
+    });
+    setFocused((f) => (f === from ? to : f));
+    setAudio((a) => (a === from ? to : a));
+    setActiveChat((c) => (c === from ? to : c));
+    setFullscreen((fs) => (fs === from ? to : fs));
+  };
+  const raidAlongRef = useRef(raidAlong);
+  raidAlongRef.current = raidAlong;
+  useEffect(
+    () =>
+      onRaidStarted((r) => {
+        if (getSettings().autoRaid) raidAlongRef.current(r.from, r.to);
+      }),
+    [],
+  );
+
   const moveChannel = (from: string, to: string) => {
     setChannels((prev) => {
       const i = prev.indexOf(from);
@@ -441,6 +472,7 @@ export default function App() {
         together={together[login]}
         channelId={streamInfo[login]?.user_id ?? avatars[login]?.id}
         onOpenPartner={(l) => openChannel(l, true)}
+        onRaidAlong={(to) => raidAlong(login, to)}
         fullscreen={fullscreen === login}
         onFullscreen={() => {
           setFullscreen((f) => (f === login ? null : login));

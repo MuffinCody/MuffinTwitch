@@ -143,4 +143,7 @@ export const settings: Record<string, string> = {
   "Tipp: Kanäle, die du abonniert hast, laufen auch ohne Turbo werbefrei.": "Tip: channels you are subscribed to are ad-free even without Turbo.",
   "Turbo verwalten": "Manage Turbo",
   "Twitch Turbo abonnieren": "Subscribe to Twitch Turbo",
+  // Raids
+  "Bei Raids automatisch mitgehen": "Automatically follow raids",
+  "sonst entscheidest du per „Mit raiden“-Knopf im Player": "otherwise you decide with the “Join raid” button in the player",
 };
