@@ -176,4 +176,6 @@ export const playerChat: Record<string, string> = {
   "mit {n} Zuschauern": "with {n} viewers",
   "Mit raiden": "Join raid",
   "Hierbleiben": "Stay here",
+  // Chat-Kopf
+  "{n} Emotes": "{n} emotes",
 };

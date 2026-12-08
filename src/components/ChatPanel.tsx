@@ -11,6 +11,7 @@ import { ChatLine } from "./ChatLine";
 import { EmotePicker, rememberEmote } from "./EmotePicker";
 import { Icon } from "./Icon";
 import { ShareBanner } from "./ShareBanner";
+import { ChatHeader, type ChatChannelInfo } from "./ChatHeader";
 import { t } from "../lib/i18n";
 import type { HelixUser } from "../lib/api";
 
@@ -24,6 +25,8 @@ interface Props {
   onHide(): void;
   /** Profilbilder der Streamer (login → URL) für den gemischten Chat */
   channelAvatars: Record<string, string | undefined>;
+  /** Kanal-Infos für den Chat-Kopf (Name, Profilbild, live, Spiel, Zuschauer) */
+  channelInfo: Record<string, ChatChannelInfo | undefined>;
   onOpenSettings(): void;
   onOpenChannel(login: string): void;
   /** Twitch-User-ID → Nutzer (Herkunft von Nachrichten im geteilten Chat) */
@@ -54,7 +57,7 @@ function PointsBadge({ channel }: { channel: string }) {
   );
 }
 
-export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogin, onHide, channelAvatars, onOpenSettings, onOpenChannel, roomUsers, together }: Props) {
+export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogin, onHide, channelAvatars, channelInfo, onOpenSettings, onOpenChannel, roomUsers, together }: Props) {
   const [card, setCard] = useState<UserCardTarget | null>(null);
   useChatVersion();
   const settings = useSettings();
@@ -239,22 +242,18 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
 
   return (
     <aside className="chat-panel" style={{ width: settings.chatWidth }}>
-      <div className="chat-tabs">
-        {channels.length > 1 && (
-          <button className={mixed ? "tab active" : "tab"} onClick={() => onActive("*")} title={t("Alle Chats gemischt")}>
-            {t("Alle")}
-          </button>
-        )}
-        {channels.map((c) => (
-          <button key={c} className={active === c ? "tab active" : "tab"} onClick={() => onActive(c)}>
-            {c}
-          </button>
-        ))}
-        <span className={chat.connected ? "conn ok" : "conn"} title={chat.connected ? t("Chat verbunden") : t("Verbinde…")} />
-        <button className="collapse pinned" title={t("Chat ausblenden (Strg+J)")} onClick={onHide}>
-          <Icon name="panel-right" />
-        </button>
-      </div>
+      <ChatHeader
+        channels={channels}
+        active={active}
+        target={target}
+        mixed={mixed}
+        info={channelInfo}
+        connected={chat.connected}
+        modes={modes}
+        emoteCount={target ? channelEmoteCount(target) : 0}
+        onActive={onActive}
+        onHide={onHide}
+      />
 
       {!mixed && target && together[target]?.length > 0 && (
         <div className="shared-info" title={t("Nachrichten aus den Partnerkanälen erscheinen hier mit deren Profilbild")}>
@@ -265,15 +264,6 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
               {u.display_name}
             </button>
           ))}
-        </div>
-      )}
-
-      {(modes.length > 0 || (target && channelEmoteCount(target) > 0)) && (
-        <div className="chat-info">
-          {modes.join(" · ")}
-          {target && channelEmoteCount(target) > 0 && (
-            <span className="emote-count">{t("{n} Kanal-Emotes", { n: channelEmoteCount(target) })}</span>
-          )}
         </div>
       )}
 

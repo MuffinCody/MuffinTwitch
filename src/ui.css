@@ -526,3 +526,43 @@ button.brand:hover { background: var(--bg-4) !important; }
 .raid-banner .raid-text { display: flex; flex-direction: column; min-width: 0; }
 .raid-banner .raid-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .raid-banner button { white-space: nowrap; }
+
+/* ---------- Chat-Kopf (Kanal-Karte + Tabs mit Profilbild) ---------- */
+.chat-header { flex-shrink: 0; border-bottom: 1px solid var(--line); }
+.chat-header .conn { margin-left: 6px; }
+.ch-avatar-ph { display: inline-grid; place-items: center; border-radius: 50%; background: var(--bg-4); color: var(--muted); font-weight: 700; flex: none; }
+
+/* Ein Stream: Kanal-Karte */
+.ch-card { display: flex; align-items: center; gap: 10px; padding: 9px 8px 8px 10px; }
+.ch-card-avatar { position: relative; flex: none; display: grid; place-items: center; }
+.ch-card-avatar img, .ch-card-avatar .ch-avatar-ph { border-radius: 50%; display: block; border: 2px solid transparent; padding: 2px; box-sizing: content-box; }
+.ch-card-avatar.live img, .ch-card-avatar.live .ch-avatar-ph { border-color: var(--live); }
+.ch-live { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); background: var(--live); color: #fff; font-size: 9px; font-weight: 800; letter-spacing: 0.04em; border-radius: 3px; padding: 0 4px; line-height: 13px; }
+.ch-card-text { min-width: 0; flex: 1; }
+.ch-card-name { font-weight: 700; font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-card-meta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 10px 7px; }
+.ch-chip { display: inline-flex; align-items: center; font-size: 11px; color: var(--muted); background: var(--bg-4); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+
+/* Multiview: Tabs mit Profilbild */
+.ch-tabs { display: flex; align-items: stretch; padding: 0 4px 0 2px; overflow-x: auto; scrollbar-width: none; }
+.ch-tabs::-webkit-scrollbar { display: none; }
+.ch-tabs .conn { align-self: center; }
+.ch-tabs .collapse { align-self: center; }
+.ch-tab { --ch-color: var(--accent-2); display: flex; align-items: center; gap: 6px; padding: 7px 7px 6px; background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); font-size: 13px; white-space: nowrap; cursor: pointer; flex: none; }
+.ch-tab:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+.ch-tab.active { color: var(--text); font-weight: 600; border-bottom-color: var(--ch-color); }
+.ch-tab img, .ch-tab .ch-avatar-ph { border-radius: 50%; flex: none; }
+.ch-tab.off img, .ch-tab.off .ch-avatar-ph { filter: grayscale(1); opacity: 0.55; }
+.ch-tab-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.ch-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--live); flex: none; }
+.ch-stack { display: flex; }
+.ch-stack img, .ch-stack .ch-avatar-ph { border: 2px solid var(--bg-2); margin-left: -6px; }
+.ch-stack > :first-child { margin-left: 0; }
+.ch-spacer { flex: 1; }
+.ch-info { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; padding: 5px 10px 6px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.ch-info-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+.ch-info-text b { color: var(--text); }
+.ch-tabs-row { display: flex; align-items: center; padding-right: 4px; }
+.ch-tabs-row .ch-tabs { flex: 1; min-width: 0; padding-right: 0; }
+.ch-tabs-row .conn { margin-left: 6px; }

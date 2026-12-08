@@ -256,6 +256,18 @@ export const twitchApi = {
       .filter((n: any) => n?.broadcaster)
       .map((n: any) => toStream(n.broadcaster, n));
   },
+  /** Kanalfarben (vom Streamer auf Twitch eingestellt), z. B. "#FF6666" */
+  async channelColors(logins: string[]): Promise<Record<string, string>> {
+    const out: Record<string, string> = {};
+    for (const part of chunks(logins)) {
+      const r = await api.gql<{ users: any[] }>(
+        `query NativColors($logins: [String!]) { users(logins: $logins) { login primaryColorHex } }`,
+        { logins: part },
+      );
+      for (const u of r.users ?? []) if (u?.login && u.primaryColorHex) out[u.login] = `#${u.primaryColorHex}`;
+    }
+    return out;
+  },
   /** Chat-Abzeichen: global (ohne ID) oder eines Kanals */
   async badges(channelId?: string): Promise<{ setID: string; version: string; title: string; imageURL: string }[]> {
     if (!channelId) {

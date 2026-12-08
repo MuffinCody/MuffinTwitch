@@ -507,6 +507,21 @@ export default function App() {
       onLogin={login}
       onHide={onHide}
       channelAvatars={Object.fromEntries(channels.map((c) => [c, avatars[c]?.profile_image_url]))}
+      channelInfo={Object.fromEntries(
+        channels.map((c) => {
+          const st = streamInfo[c];
+          return [
+            c,
+            {
+              name: st?.user_name ?? avatars[c]?.display_name ?? c,
+              avatar: avatars[c]?.profile_image_url,
+              live: !!st,
+              game: st?.game_name || undefined,
+              viewers: st?.viewer_count,
+            },
+          ];
+        }),
+      )}
       onOpenSettings={() => openSettings("chat")}
       roomUsers={roomUsers}
       together={together}
