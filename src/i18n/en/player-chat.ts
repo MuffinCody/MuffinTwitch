@@ -178,4 +178,24 @@ export const playerChat: Record<string, string> = {
   "Hierbleiben": "Stay here",
   // Chat-Kopf
   "{n} Emotes": "{n} emotes",
+  // Zuschauerliste
+  "Wer ist im Chat?": "Who is in chat?",
+  "Im Chat": "In chat",
+  "Aktualisieren": "Refresh",
+  "Schließen (Esc)": "Close (Esc)",
+  "Nutzer suchen…": "Search users…",
+  "Streamer": "Broadcaster",
+  "Moderatoren": "Moderators",
+  "VIPs": "VIPs",
+  "Abonnenten": "Subscribers",
+  "Zuschauer": "Viewers",
+  "… und {n} weitere – nutze die Suche.": "… and {n} more – use the search.",
+  "Lade…": "Loading…",
+  "Noch niemand hat geschrieben.": "Nobody has written yet.",
+  "Vollständige Liste über die offizielle Twitch-Schnittstelle (du bist hier Moderator).": "Full list via the official Twitch API (you are a moderator here).",
+  "Zeigt alle, die seit dem Öffnen im Chat geschrieben haben. Die vollständige Liste mit stillen Zuschauern gibt Twitch nur Moderatoren – mit eigener Twitch-App siehst du sie in Kanälen, in denen du Mod bist.": "Shows everyone who has written in chat since you opened it. Twitch only gives the full list including lurkers to moderators – with your own Twitch app you see it in channels where you are a mod.",
+  // Verlauf in der Zuschauerliste
+  "Klicken für den Verlauf": "Click for message history",
+  "Alle {n} Nachrichten anzeigen": "Show all {n} messages",
+  "Nutzerkarte öffnen": "Open user card",
 };

@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { api, twitchApi, hasOwnApp, type HelixUser } from "../lib/api";
-import { chat, type ChatMsg } from "../lib/chat";
+import { chat } from "../lib/chat";
 import { nameColor } from "../lib/tokenize";
 import { paintFor } from "../lib/seventv";
 import { getSettings } from "../lib/settings";
 import { useT, locale } from "../lib/i18n";
+import { historyTime, useUserHistory } from "../lib/userHistory";
 import { Icon } from "./Icon";
 
 export interface UserCardTarget {
@@ -14,6 +15,8 @@ export interface UserCardTarget {
   userId?: string;
   color?: string;
   channel: string;
+  /** direkt im Flüstern-Tab öffnen */
+  whisper?: boolean;
   x: number;
   y: number;
 }
@@ -29,20 +32,12 @@ interface Props {
 
 type Tab = "messages" | "whisper";
 
-interface LogMsg {
-  id: string;
-  text: string;
-  time: number;
-  channel: string;
-  deleted?: boolean;
-}
-
 /** Popup beim Klick auf einen Namen im Chat. */
 export function UserCard({ target, canChat, onMention, onOpenChannel, onClose }: Props) {
   const tr = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [user, setUser] = useState<HelixUser & { created_at?: string } | null>(null);
-  const [tab, setTab] = useState<Tab>("messages");
+  const [tab, setTab] = useState<Tab>(target.whisper ? "whisper" : "messages");
   const [whisper, setWhisper] = useState("");
   const [whisperState, setWhisperState] = useState<{ ok?: string; error?: string; sending?: boolean }>({});
   const ownApp = hasOwnApp();
@@ -84,42 +79,10 @@ export function UserCard({ target, canChat, onMention, onOpenChannel, onClose }:
     };
   }, [onClose]);
 
-  // Ältere Nachrichten aus öffentlichen Logs (logs.ivr.fi) – nur für dort geloggte Kanäle
-  const [logs, setLogs] = useState<{ state: "idle" | "loading" | "done" | "none"; items: LogMsg[] }>({ state: "idle", items: [] });
-  useEffect(() => {
-    if (!getSettings().loadUserLogs) return;
-    let cancelled = false;
-    setLogs({ state: "loading", items: [] });
-    fetch(
-      `https://logs.ivr.fi/channel/${encodeURIComponent(target.channel)}/user/${encodeURIComponent(target.login)}?json=1&reverse=1`,
-    )
-      .then(async (r) => {
-        if (!r.ok) throw new Error(String(r.status));
-        const d = await r.json();
-        const items: LogMsg[] = (d?.messages ?? [])
-          .filter((m: any) => m.text)
-          .slice(0, 150)
-          .map((m: any) => ({ id: m.id, text: m.text, time: new Date(m.timestamp).getTime(), channel: target.channel }));
-        if (!cancelled) setLogs({ state: items.length ? "done" : "none", items });
-      })
-      .catch(() => !cancelled && setLogs({ state: "none", items: [] }));
-    return () => {
-      cancelled = true;
-    };
-  }, [target.channel, target.login]);
-
-  // Nachrichten dieser Sitzung (inkl. geladenem Verlauf) + Logs, ohne Duplikate, neueste zuerst
-  const session: LogMsg[] = chat.mixed
-    .filter((m) => m.login === target.login && m.kind !== "system")
-    .map((m: ChatMsg) => ({ id: m.id, text: m.systemText ?? m.text, time: m.time, channel: m.channel, deleted: m.deleted }));
-  const seen = new Set(session.map((m) => m.id));
-  const recent = [...session, ...logs.items.filter((m) => !seen.has(m.id))].sort((a, b) => b.time - a.time);
-  const today = new Date().toDateString();
-  const fmt = (t: number) => {
-    const d = new Date(t);
-    const time = d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
-    return d.toDateString() === today ? time : `${d.toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" })} ${time}`;
-  };
+  // Nachrichten dieser Sitzung (alle offenen Chats) + ältere aus öffentlichen Logs, neueste zuerst
+  const { items: recent, logState } = useUserHistory(target.login, null, target.channel);
+  const logs = { state: logState };
+  const fmt = (t: number) => historyTime(t, locale());
 
   const sendWhisper = async () => {
     const text = whisper.trim();

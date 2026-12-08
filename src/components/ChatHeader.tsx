@@ -23,6 +23,9 @@ interface Props {
   emoteCount: number;
   onActive(c: string | "*"): void;
   onHide(): void;
+  /** Zuschauerliste ein-/ausblenden */
+  usersOpen: boolean;
+  onUsers(): void;
 }
 
 // Kanalfarben einmal pro Sitzung laden
@@ -115,6 +118,9 @@ export function ChatHeader(p: Props) {
 
   const controls = (
     <>
+      <button className={`ch-users-btn ${p.usersOpen ? "on" : ""}`} title={t("Wer ist im Chat?")} onClick={p.onUsers}>
+        <Icon name="users" size={16} />
+      </button>
       <span className={p.connected ? "conn ok" : "conn"} title={p.connected ? t("Chat verbunden") : t("Verbinde…")} />
       <button className="collapse pinned" title={t("Chat ausblenden (Strg+J)")} onClick={p.onHide}>
         <Icon name="panel-right" />

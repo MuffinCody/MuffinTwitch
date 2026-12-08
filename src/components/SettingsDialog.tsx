@@ -462,6 +462,9 @@ export function SettingsDialog({ auth, initialTab, onClose, onAuthChanged }: Pro
                   <li>
                     <b>{t("Ausweichweg")}</b> – {t("ändert Twitch seine Webseite, laden gefolgte Kanäle, Folgen-Status und eigene Emotes weiter über die offizielle Schnittstelle.")}
                   </li>
+                  <li>
+                    <b>{t("Vollständige Zuschauerliste")}</b> – {t("in Kanälen, in denen du Moderator bist (oder deinem eigenen), auch mit stillen Zuschauern. Bereits verbundene App dafür einmal trennen und neu verbinden.")}
+                  </li>
                 </ul>
                 {auth?.app ? (
                   <div className="account-row">

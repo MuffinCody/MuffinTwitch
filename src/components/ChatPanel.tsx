@@ -12,6 +12,7 @@ import { EmotePicker, rememberEmote } from "./EmotePicker";
 import { Icon } from "./Icon";
 import { ShareBanner } from "./ShareBanner";
 import { ChatHeader, type ChatChannelInfo } from "./ChatHeader";
+import { ChatterList } from "./ChatterList";
 import { t } from "../lib/i18n";
 import type { HelixUser } from "../lib/api";
 
@@ -59,6 +60,7 @@ function PointsBadge({ channel }: { channel: string }) {
 
 export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogin, onHide, channelAvatars, channelInfo, onOpenSettings, onOpenChannel, roomUsers, together }: Props) {
   const [card, setCard] = useState<UserCardTarget | null>(null);
+  const [showUsers, setShowUsers] = useState(false);
   useChatVersion();
   const settings = useSettings();
   const [renderVersion, setRenderVersion] = useState(0);
@@ -253,6 +255,8 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
         emoteCount={target ? channelEmoteCount(target) : 0}
         onActive={onActive}
         onHide={onHide}
+        usersOpen={showUsers}
+        onUsers={() => setShowUsers((v) => !v)}
       />
 
       {!mixed && target && together[target]?.length > 0 && (
@@ -268,6 +272,29 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
       )}
 
       <div className="chat-list-wrap">
+      {showUsers && target && (
+        <ChatterList
+          channel={target}
+          channelName={channelInfo[target]?.name}
+          onClose={() => setShowUsers(false)}
+          onMention={(name) => {
+            insertName(name);
+            setShowUsers(false);
+          }}
+          onOpen={(p, e, whisper) =>
+            setCard({
+              login: p.login,
+              displayName: p.displayName,
+              userId: p.userId,
+              color: p.color,
+              channel: target,
+              whisper,
+              x: e.clientX,
+              y: e.clientY,
+            })
+          }
+        />
+      )}
       <div
         ref={listRef}
         className={`chat-list ${settings.chatAltRows ? "alt-rows" : ""}`}
@@ -373,6 +400,7 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
       </div>
       {card && (
         <UserCard
+          key={`${card.login}-${card.whisper ? "w" : "m"}`}
           target={card}
           myUserId={userId}
           canChat={loggedIn}

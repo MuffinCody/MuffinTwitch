@@ -146,4 +146,7 @@ export const settings: Record<string, string> = {
   // Raids
   "Bei Raids automatisch mitgehen": "Automatically follow raids",
   "sonst entscheidest du per „Mit raiden“-Knopf im Player": "otherwise you decide with the “Join raid” button in the player",
+  // Zuschauerliste
+  "Vollständige Zuschauerliste": "Full viewer list",
+  "in Kanälen, in denen du Moderator bist (oder deinem eigenen), auch mit stillen Zuschauern. Bereits verbundene App dafür einmal trennen und neu verbinden.": "in channels where you are a moderator (or your own), including lurkers. If your app is already connected, disconnect and reconnect it once.",
 };

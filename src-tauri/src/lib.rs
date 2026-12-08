@@ -1,4 +1,5 @@
 mod app_login;
+mod chatters;
 mod auth;
 mod drops;
 mod follow;
@@ -208,6 +209,7 @@ pub fn run() {
             share::share_resub,
             share::share_milestone,
             subs::sub_status,
+            chatters::channel_roles,
         ])
         .run(tauri::generate_context!())
         .expect("Fehler beim Starten der Anwendung");

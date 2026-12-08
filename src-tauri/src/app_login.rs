@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::State;
 
-const SCOPES: &str = "user:manage:whispers user:read:follows user:read:emotes";
+const SCOPES: &str = "user:manage:whispers user:read:follows user:read:emotes moderator:read:chatters";
 
 #[derive(Serialize, Deserialize)]
 pub struct DeviceCode {

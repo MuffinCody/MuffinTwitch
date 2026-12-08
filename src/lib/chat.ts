@@ -8,6 +8,15 @@ import { sendPresence, subscribeChannelCosmetics, unsubscribeChannelCosmetics } 
 
 export type MsgKind = "chat" | "action" | "notice" | "usernotice" | "system";
 
+export interface ChatPerson {
+  login: string;
+  displayName: string;
+  userId?: string;
+  color?: string;
+  badges: [string, string][];
+  lastSeen: number;
+}
+
 export interface ChatMsg {
   id: string;
   channel: string;
@@ -54,6 +63,28 @@ class ChatStore {
   mixed: ChatMsg[] = [];
   rooms = new Map<string, RoomState>();
   chatters = new Map<string, Set<string>>();
+  /** Wer im Chat geschrieben hat (pro Kanal) – für die Zuschauerliste */
+  people = new Map<string, Map<string, ChatPerson>>();
+
+  private notePerson(msg: ChatMsg) {
+    if (!msg.login || msg.kind === "system") return;
+    // Nachrichten aus Partnerkanälen (geteilter Chat) gehören nicht zu diesem Kanal
+    if (msg.sourceRoomId && msg.roomId && msg.sourceRoomId !== msg.roomId) return;
+    const map = this.people.get(msg.channel) ?? new Map<string, ChatPerson>();
+    const prev = map.get(msg.login);
+    if (!prev || msg.time >= prev.lastSeen) {
+      map.set(msg.login, {
+        login: msg.login,
+        displayName: msg.displayName ?? msg.login,
+        userId: msg.userId ?? prev?.userId,
+        color: msg.color ?? prev?.color,
+        badges: msg.badges.length ? msg.badges : prev?.badges ?? [],
+        lastSeen: msg.time,
+      });
+    }
+    if (map.size > 3000) map.delete(map.keys().next().value!);
+    this.people.set(msg.channel, map);
+  }
   userState = new Map<string, IrcMessage>();
   selfUserId: string | undefined;
   version = 0;
@@ -148,6 +179,7 @@ class ChatStore {
       mixed.push(msg);
       this.mixed = mixed;
     }
+    this.notePerson(msg);
     if (msg.login) {
       const set = this.chatters.get(msg.channel) ?? new Set();
       set.add(msg.displayName ?? msg.login);
@@ -171,6 +203,7 @@ class ChatStore {
       .sort((a, b) => a.time - b.time)
       .slice(-MAX_MIXED);
     for (const m of history) {
+      this.notePerson(m);
       if (!m.login) continue;
       const set = this.chatters.get(channel) ?? new Set();
       set.add(m.displayName ?? m.login);
@@ -209,6 +242,7 @@ class ChatStore {
     this.mixed = this.mixed.filter((m) => m.channel !== channel);
     this.rooms.delete(channel);
     this.chatters.delete(channel);
+    this.people.delete(channel);
     this.changed();
   }
 
