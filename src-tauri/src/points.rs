@@ -31,7 +31,9 @@ pub(crate) async fn gql(state: &State<'_, AppState>, body: Value) -> Result<Valu
 /// GQL-Anfrage, mit Login-Token falls vorhanden (öffentliche Daten gehen auch ohne).
 pub(crate) async fn gql_send(state: &State<'_, AppState>, body: Value, token: Option<String>) -> Result<Value, String> {
     let op = body["operationName"].as_str().or_else(|| body["query"].as_str().and_then(|q| q.split(['(', '{']).next())).unwrap_or("?").trim().to_string();
-    let mut req = state.http.post(GQL_URL).header("Client-ID", WEB_CLIENT_ID).json(&body);
+    // Mit Token: die Client-ID, zu der es gehört (Fernseher-Login nutzt eine andere)
+    let client_id = if token.is_some() { state.auth.lock().await.token_client_id() } else { WEB_CLIENT_ID.to_string() };
+    let mut req = state.http.post(GQL_URL).header("Client-ID", client_id).json(&body);
     if let Some(t) = token {
         req = req.header("Authorization", format!("OAuth {t}"));
     }

@@ -37,6 +37,7 @@ body {
   outline: none;
   transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
 }
+[data-tv].tv-focus,
 [data-tv]:focus {
   box-shadow: 0 0 0 0.2rem #fff;
   transform: scale(1.06);
@@ -91,8 +92,21 @@ body {
 .tv-main {
   flex: 1;
   min-width: 0;
-  padding: 1.6rem 0 1rem 1.6rem;
+  padding: 1.6rem 0 0 1.6rem;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+/* Reihen scrollen senkrecht, die Vorschau oben bleibt stehen */
+.tv-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-bottom: 1rem;
+}
+.tv-rows::-webkit-scrollbar {
+  display: none;
 }
 .tv-hero {
   display: flex;
@@ -101,12 +115,33 @@ body {
   margin-bottom: 0.6rem;
   padding-right: 1.6rem;
 }
-.tv-hero-img {
+.tv-hero {
+  flex: none;
+}
+.tv-hero-media {
+  position: relative;
   height: 100%;
   aspect-ratio: 16 / 9;
+  flex: none;
   border-radius: 0.5rem;
-  object-fit: cover;
+  overflow: hidden;
   background: #1f1f23;
+}
+.tv-hero-img,
+.tv-hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Live-Vorschau blendet über das Standbild, sobald sie läuft */
+.tv-hero-video {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.tv-hero-video.show {
+  opacity: 1;
 }
 .tv-hero-text {
   min-width: 0;
@@ -336,11 +371,95 @@ body {
 }
 .tv-chat {
   width: 30%;
-  max-width: 18rem;
   background: #18181b;
   display: flex;
   flex-direction: column;
   flex: none;
+}
+/* Breite: neben dem Video und im Video gleich */
+.tv-chat.w-s {
+  width: 22%;
+}
+.tv-chat.w-m {
+  width: 30%;
+}
+.tv-chat.w-l {
+  width: 40%;
+}
+
+/* Chat im Video: Fenster über dem Bild, Text mit Schatten für dunkle und helle Szenen */
+.tv-chat.overlay {
+  position: absolute;
+  margin: 0.8rem;
+  border-radius: 0.5rem;
+  text-shadow: 0 0 0.2rem #000, 0 0 0.2rem #000;
+}
+.tv-chat.overlay.at-right {
+  right: 0;
+}
+.tv-chat.overlay.at-left {
+  left: 0;
+}
+.tv-chat.overlay.v-bottom {
+  bottom: 0;
+}
+.tv-chat.overlay.v-top {
+  top: 0;
+}
+.tv-chat.overlay.h-s {
+  height: 35%;
+}
+.tv-chat.overlay.h-m {
+  height: 55%;
+}
+.tv-chat.overlay.h-l {
+  height: 85%;
+}
+.tv-chat.overlay.bg-none {
+  background: transparent;
+}
+.tv-chat.overlay.bg-light {
+  background: rgba(0, 0, 0, 0.4);
+}
+.tv-chat.overlay.bg-dark {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+/* Chat-Menü im Player */
+.tv-chat-panel {
+  position: absolute;
+  left: 1.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22rem;
+  max-height: 92%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem;
+  border-radius: 0.8rem;
+  background: rgba(14, 14, 16, 0.92);
+}
+.tv-chat-panel-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+.tv-chat-panel .tv-setting {
+  padding: 0.45rem 0.8rem !important;
+  font-size: 0.85rem;
+  flex: none;
+}
+/* Kein Vergrößern: die Zeilen liegen dicht untereinander */
+.tv-chat-panel .tv-setting.tv-focus,
+.tv-chat-panel .tv-setting:focus {
+  transform: none;
+}
+.tv-chat-panel-hint {
+  margin-top: 0.4rem;
+  font-size: 0.7rem;
+  color: #adadb8;
 }
 .tv-chat-list {
   flex: 1;
@@ -362,4 +481,205 @@ body {
   font-size: 0.7rem;
   color: #7a7a85;
   padding: 0.4rem 0.7rem 0.6rem;
+}
+
+/* ---------- Player: Kopf, Kanalwechsel, Chat-Seite und -Größe ---------- */
+.tv-player.chat-left {
+  flex-direction: row-reverse;
+}
+.tv-player-avatar {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: #2a2a30;
+  flex: none;
+  object-fit: cover;
+}
+.tv-player-head {
+  min-width: 0;
+}
+.tv-player-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tv-player-star {
+  color: #ffca28;
+  font-size: 1.1rem;
+}
+.tv-player-hint {
+  margin-top: 0.6rem;
+  font-size: 0.75rem;
+  color: #adadb8;
+}
+/* Kanal-Leiste: „hoch“ im Player, Karten unten über dem Video */
+.tv-player-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 3rem 0 0.8rem;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.9) 45%);
+}
+.tv-player-rail-title {
+  padding: 0 1.6rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #efeff1;
+}
+.tv-player-rail .tv-row {
+  padding-left: 1.6rem;
+  scroll-padding-inline: 1.6rem 2rem;
+}
+/* Kleinere Karten als auf der Startseite: mehr Kanäle auf einen Blick */
+.tv-player-rail .tv-card {
+  width: 7.5rem;
+}
+.tv-player-rail .tv-card-text {
+  padding: 0.3rem 0.45rem 0.4rem;
+}
+.tv-player-rail .tv-card-name {
+  font-size: 0.72rem;
+}
+.tv-player-rail .tv-card-sub {
+  font-size: 0.6rem;
+}
+.tv-card.current {
+  outline: 0.18rem solid #9147ff;
+  outline-offset: -0.18rem;
+}
+.tv-chat.size-s .tv-chat-list {
+  font-size: 0.68rem;
+}
+.tv-chat.size-l .tv-chat-list {
+  font-size: 0.95rem;
+}
+
+/* ---------- Einstellungen ---------- */
+.tv-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 34rem;
+  padding: 0.3rem;
+}
+.tv-setting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1f1f23 !important;
+  border-radius: 0.5rem;
+  padding: 0.7rem 1rem !important;
+  font-size: 1rem;
+  text-align: left;
+}
+.tv-setting-value {
+  color: #bf94ff;
+  font-weight: 600;
+}
+.tv-settings-foot {
+  margin-top: 1.4rem;
+  font-size: 0.75rem;
+  color: #7a7a85;
+}
+
+/* Beim senkrechten Scrollen die Reihen-Überschrift mit ins Bild holen */
+.tv-rows .tv-card,
+.tv-rows .tv-game {
+  scroll-margin-top: 2.6rem;
+  scroll-margin-bottom: 0.8rem;
+}
+
+/* ---------- Gefolgt ---------- */
+.tv-following {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 0 1.6rem 1.5rem 0.3rem;
+}
+.tv-following::-webkit-scrollbar {
+  display: none;
+}
+.tv-following .tv-card,
+.tv-following .tv-channel {
+  scroll-margin-block: 2.6rem 1rem;
+}
+/* Offline-Kacheln außerhalb des Bildes nicht zeichnen (Größe bleibt für die Navigation erhalten) */
+.tv-channel {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 6.5rem;
+}
+.tv-following-intro {
+  color: #adadb8;
+  margin: 0 0 1rem;
+}
+.tv-grid-flat {
+  max-height: none;
+  overflow: visible;
+  margin-bottom: 0.8rem;
+}
+.tv-channels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.8rem;
+  padding: 0.4rem;
+}
+.tv-channel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.7rem 0.4rem !important;
+  border-radius: 0.5rem;
+  background: #1f1f23 !important;
+}
+.tv-channel img,
+.tv-channel-ph {
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #2a2a30;
+  /* Kein filter: Bei hunderten Bildern bremst er das Scrollen auf dem Stick */
+  opacity: 0.75;
+}
+.tv-channel-name {
+  font-size: 0.8rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Anmeldung ---------- */
+.tv-login {
+  max-width: 36rem;
+  background: #18181b;
+  border-radius: 0.8rem;
+  padding: 1.4rem 1.6rem;
+}
+.tv-login-title {
+  font-size: 1.3rem;
+  margin: 0 0 0.6rem;
+}
+.tv-login-steps {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  line-height: 1.7;
+  font-size: 0.95rem;
+}
+.tv-login-steps b {
+  color: #bf94ff;
+}
+.tv-login-code {
+  font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  font-family: ui-monospace, "Roboto Mono", monospace;
+  margin: 0.2rem 0 0.6rem;
+}
+.tv-login-wait {
+  color: #adadb8;
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
 }

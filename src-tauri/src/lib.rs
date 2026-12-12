@@ -207,6 +207,8 @@ pub fn run() {
             auth::auth_web_login,
             auth::auth_logout,
             auth::auth_chat_credentials,
+            auth::tv_login_start,
+            auth::tv_login_poll,
             app_login::app_login_start,
             app_login::app_login_poll,
             app_login::app_logout,

@@ -74,10 +74,48 @@ export function focusables(root: ParentNode = document): HTMLElement[] {
   });
 }
 
-function show(el: HTMLElement) {
-  el.focus({ preventScroll: true });
-  el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+/**
+ * Rahmen über eine eigene Klasse statt `:focus`: Chromium zeichnet `:focus`
+ * nicht, solange das WebView selbst noch keinen Fokus hat (Fire TV beim Start).
+ */
+let marked: HTMLElement | null = null;
+function mark(el: HTMLElement | null) {
+  if (marked === el) return;
+  marked?.classList.remove("tv-focus");
+  marked = el;
+  el?.classList.add("tv-focus");
 }
+if (typeof document !== "undefined") {
+  document.addEventListener("focusin", (e) => {
+    const el = e.target as HTMLElement;
+    if (el?.matches?.(SELECTOR)) mark(el);
+  });
+
+  // Bekommt das WebView erst beim ersten Tastendruck Fokus (Android/Fire TV),
+  // setzt Chromium ihn selbst auf das erste Element der Seite. Danach den
+  // markierten Platz zurückholen, damit der Fokus nicht in die Seitenleiste springt.
+  window.addEventListener("focus", () => {
+    const keep = marked;
+    if (!keep) return;
+    requestAnimationFrame(() => {
+      if (keep.isConnected && document.activeElement !== keep && !keep.closest(".tv-hidden")) {
+        keep.focus({ preventScroll: true });
+        mark(keep);
+      }
+    });
+  });
+}
+
+/** Element fokussieren, sichtbar markieren und ins Bild scrollen */
+export function setFocus(el: HTMLElement | null | undefined, instant = false) {
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  mark(el);
+  // Beim Gedrückthalten sofort springen: Weiche Animationen würden sich bei
+  // 20–30 Tasten pro Sekunde gegenseitig abbrechen und das Bild hängen lassen
+  el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: instant ? "auto" : "smooth" });
+}
+const show = setFocus;
 
 /** Erstes Element mit `data-tv-autofocus` fokussieren, sonst das erste überhaupt */
 export function focusFirst(root: ParentNode = document) {
@@ -86,25 +124,41 @@ export function focusFirst(root: ParentNode = document) {
   if (el) show(el);
 }
 
-export function moveFocus(dir: Dir, root: ParentNode = document) {
+/** Weiter entfernte Elemente gar nicht erst vergleichen (in Bildschirmhöhen) */
+const MAX_REACH = 1.5;
+
+export function moveFocus(dir: Dir, root: ParentNode = document, instant = false) {
   const cur = document.activeElement as HTMLElement | null;
-  const list = focusables(root);
-  if (!cur || !cur.matches(SELECTOR) || !list.includes(cur)) {
+  if (!cur || !cur.matches(SELECTOR) || cur.closest("[hidden], .tv-hidden")) {
     focusFirst(root);
     return;
   }
   const from = cur.getBoundingClientRect();
-  const candidates = list.filter((el) => el !== cur).map((el) => ({ el, rect: el.getBoundingClientRect() }));
+  // Ein Durchgang: Position jedes Elements nur einmal messen (Gefolgt-Seite: hunderte Kanäle)
+  const reach = window.innerHeight * MAX_REACH;
+  const candidates: Candidate[] = [];
+  for (const el of root.querySelectorAll<HTMLElement>(SELECTOR)) {
+    if (el === cur) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) continue;
+    if (rect.bottom < from.top - reach || rect.top > from.bottom + reach) continue;
+    if (el.closest("[hidden], .tv-hidden")) continue;
+    candidates.push({ el, rect });
+  }
   const next = pickNext(from, candidates, dir);
-  if (next) show(next);
+  if (next) setFocus(next, instant);
 }
+
+/** Mindestabstand zwischen wiederholten Pfeiltasten beim Gedrückthalten (ms) */
+const REPEAT_MS = 110;
+let lastRepeat = 0;
 
 /**
  * Tasten der Fernbedienung: Pfeile bewegen den Fokus, OK klickt,
  * Zurück (Android-Taste oder Esc/Rücktaste am PC) ruft `onBack`.
  * `onAnyKey` läuft vor allem anderen (z. B. um die Player-Leiste einzublenden).
  */
-export function useTvKeys(onBack: () => void, onAnyKey?: () => boolean | void) {
+export function useTvKeys(onBack: () => void, onAnyKey?: (key: string) => boolean | void) {
   const back = useRef(onBack);
   const any = useRef(onAnyKey);
   back.current = onBack;
@@ -114,17 +168,24 @@ export function useTvKeys(onBack: () => void, onAnyKey?: () => boolean | void) {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement)?.tagName === "INPUT";
       // Taste nur „verbraucht“ (z. B. Leiste eingeblendet)? Dann nichts weiter tun
-      if (any.current?.() === true) {
+      if (any.current?.(e.key) === true) {
         e.preventDefault();
         return;
       }
       const dir = KEY_DIR[e.key];
       if (dir && !(typing && (dir === "left" || dir === "right"))) {
         e.preventDefault();
-        moveFocus(dir);
+        if (e.repeat) {
+          // Gedrückt gehalten: drosseln, sonst staut sich Arbeit auf dem Stick
+          const now = performance.now();
+          if (now - lastRepeat < REPEAT_MS) return;
+          lastRepeat = now;
+        }
+        moveFocus(dir, document, e.repeat);
       } else if (e.key === "Enter" && !typing) {
         const cur = document.activeElement as HTMLElement | null;
-        if (cur?.matches(SELECTOR)) {
+        // Nie etwas in einem versteckten Bildschirm auslösen
+        if (cur?.matches(SELECTOR) && !cur.closest(".tv-hidden")) {
           e.preventDefault();
           cur.click();
         }

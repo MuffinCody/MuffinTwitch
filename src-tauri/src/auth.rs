@@ -19,6 +19,9 @@ pub struct AuthData {
     pub web_token: Option<String>,
     pub web_login: Option<String>,
     pub web_user_id: Option<String>,
+    /// Client-ID, zu der das Token gehört (None = twitch.tv-Webseite).
+    /// Twitch nimmt ein Token nur zusammen mit der Client-ID an, für die es ausgestellt wurde.
+    pub web_client_id: Option<String>,
     // Optionale eigene Twitch-App (Device Code Flow, offizielle Helix-API)
     pub client_id: String,
     pub access_token: Option<String>,
@@ -64,6 +67,12 @@ impl AuthData {
         self.web_token = None;
         self.web_login = None;
         self.web_user_id = None;
+        self.web_client_id = None;
+    }
+
+    /// Client-ID für Anfragen mit dem Login-Token
+    pub(crate) fn token_client_id(&self) -> String {
+        self.web_client_id.clone().unwrap_or_else(|| WEB_CLIENT_ID.to_string())
     }
 
     fn logged_in(&self) -> bool {
@@ -154,12 +163,82 @@ pub async fn auth_get(state: State<'_, AppState>) -> Result<AuthInfo, String> {
     Ok(AuthInfo::from(&*auth))
 }
 
-/// Android/TV: Es gibt kein zweites Fenster. Die Anmeldung am Fernseher kommt
-/// in einer späteren Etappe (Koppeln mit der Desktop-App).
+/// Android/TV: Es gibt kein zweites Fenster. Dort meldet man sich mit einem
+/// Code an (`tv_login_start` / `tv_login_poll`).
 #[cfg(mobile)]
 #[tauri::command]
 pub async fn auth_web_login(_app: AppHandle) -> Result<(), String> {
-    Err("Anmeldung auf diesem Gerät noch nicht verfügbar".into())
+    Err("Auf dem Fernseher bitte mit Code anmelden".into())
+}
+
+// ---------- Anmeldung am Fernseher: Code auf twitch.tv/activate eingeben ----------
+
+/// Client-ID der Twitch-App für Fernseher. Nur sie bietet den Gerätecode-Ablauf
+/// über twitch.tv/activate an; das Token gilt dann für GQL mit derselben Client-ID.
+const TV_CLIENT_ID: &str = "ue6666qo983tsx6so1t0vnawi233wa";
+const TV_SCOPES: &str = "chat:read chat:edit user:read:follows";
+
+#[derive(Serialize, Deserialize)]
+pub struct TvCode {
+    device_code: String,
+    user_code: String,
+    verification_uri: String,
+    expires_in: u64,
+    interval: u64,
+}
+
+/// Fordert einen Anmeldecode an, den man auf twitch.tv/activate eingibt.
+#[tauri::command]
+pub async fn tv_login_start(state: State<'_, AppState>) -> Result<TvCode, String> {
+    let res = state
+        .http
+        .post("https://id.twitch.tv/oauth2/device")
+        .form(&[("client_id", TV_CLIENT_ID), ("scopes", TV_SCOPES)])
+        .send()
+        .await
+        .map_err(|e| format!("Netzwerkfehler: {e}"))?;
+    if !res.status().is_success() {
+        return Err(format!("Twitch hat keinen Code geliefert ({})", res.status()));
+    }
+    res.json().await.map_err(|e| e.to_string())
+}
+
+/// Fragt nach, ob der Code schon eingegeben wurde.
+/// Ok("pending") = noch warten, Ok(login) = angemeldet.
+#[tauri::command]
+pub async fn tv_login_poll(state: State<'_, AppState>, app: AppHandle, device_code: String) -> Result<String, String> {
+    let res = state
+        .http
+        .post("https://id.twitch.tv/oauth2/token")
+        .form(&[
+            ("client_id", TV_CLIENT_ID),
+            ("scopes", TV_SCOPES),
+            ("device_code", device_code.as_str()),
+            ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
+        ])
+        .send()
+        .await
+        .map_err(|e| format!("Netzwerkfehler: {e}"))?;
+    let body: serde_json::Value = res.json().await.map_err(|e| e.to_string())?;
+    if let Some(token) = body["access_token"].as_str() {
+        let Check::Valid(v) = check(&state.http, token).await else {
+            return Err("Anmeldung fehlgeschlagen – bitte erneut versuchen.".into());
+        };
+        let mut auth = state.auth.lock().await;
+        auth.web_token = Some(token.to_string());
+        auth.web_login = Some(v.login.clone());
+        auth.web_user_id = Some(v.user_id);
+        auth.web_client_id = Some(TV_CLIENT_ID.to_string());
+        auth.save(&state.auth_path);
+        drop(auth);
+        let _ = app.emit("auth-changed", ());
+        return Ok(v.login);
+    }
+    match body["message"].as_str().unwrap_or("") {
+        "authorization_pending" | "slow_down" => Ok("pending".into()),
+        "expired_token" | "invalid device code" => Err("Code abgelaufen – neuer Code wird geholt.".into()),
+        m => Err(format!("Twitch: {m}")),
+    }
 }
 
 /// Öffnet die twitch.tv-Loginseite in einem eigenen Fenster und übernimmt
@@ -201,6 +280,7 @@ pub async fn auth_web_login(app: AppHandle) -> Result<(), String> {
             {
                 let mut auth = state.auth.lock().await;
                 auth.web_token = Some(token);
+                auth.web_client_id = None;
                 auth.web_login = Some(v.login);
                 auth.web_user_id = Some(v.user_id);
                 auth.save(&state.auth_path);
@@ -221,10 +301,11 @@ pub async fn auth_web_login(app: AppHandle) -> Result<(), String> {
 pub async fn auth_logout(state: State<'_, AppState>) -> Result<(), String> {
     let mut auth = state.auth.lock().await;
     if let Some(token) = auth.web_token.clone() {
+        let client_id = auth.token_client_id();
         let _ = state
             .http
             .post("https://id.twitch.tv/oauth2/revoke")
-            .form(&[("client_id", WEB_CLIENT_ID), ("token", token.as_str())])
+            .form(&[("client_id", client_id.as_str()), ("token", token.as_str())])
             .send()
             .await;
     }

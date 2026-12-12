@@ -192,6 +192,23 @@ export const twitchApi = {
     }
     return out;
   },
+  /** Alle Kanäle, denen man folgt (auch offline), zuletzt gefolgt zuerst. Braucht den Login. */
+  async followedChannels(max = 500): Promise<HelixUser[]> {
+    const out: HelixUser[] = [];
+    let after: string | null = null;
+    while (out.length < max) {
+      const r: { currentUser: any } = await api.gql(
+        `query NativFollowedChannels($after: Cursor) { currentUser { follows(first: 100, after: $after) { edges { cursor node { ${USER_FIELDS} } } pageInfo { hasNextPage } } } }`,
+        { after },
+      );
+      const conn = r.currentUser?.follows;
+      const edges: any[] = conn?.edges ?? [];
+      for (const e of edges) if (e?.node) out.push(toUser(e.node));
+      if (!conn?.pageInfo?.hasNextPage || !edges.length) break;
+      after = edges[edges.length - 1].cursor;
+    }
+    return out;
+  },
   /** Kanal- und Kategoriesuche in einer Anfrage (wie das Suchfeld auf twitch.tv). */
   async search(query: string, channels = 8, categories = 5): Promise<{ channels: HelixChannelSearch[]; games: HelixGame[] }> {
     const r = await api.gql<{ searchFor: any }>(

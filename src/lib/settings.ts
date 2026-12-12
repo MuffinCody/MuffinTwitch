@@ -31,6 +31,18 @@ export interface Settings {
   show7tvPaints: boolean;
   /** Fernseher: Chat neben dem Video anzeigen */
   tvChat: boolean;
+  /** Fernseher: Schriftgröße des Chats */
+  tvChatSize: "s" | "m" | "l";
+  /** Fernseher: Chat links oder rechts vom Video */
+  tvChatSide: "left" | "right";
+  /** Fernseher: Chat neben dem Video oder als Fenster im Video */
+  tvChatMode: "side" | "overlay";
+  /** Fernseher: Breite des Chats */
+  tvChatWidth: "s" | "m" | "l";
+  /** Fernseher, Chat im Video: Höhe, oben/unten, Hintergrund */
+  tvChatHeight: "s" | "m" | "l";
+  tvChatVPos: "top" | "bottom";
+  tvChatBg: "none" | "light" | "dark";
   // Chat-Verhalten
   mentionSound: boolean;
   mentionVolume: number;
@@ -93,6 +105,13 @@ const DEFAULTS: Settings = {
   showBadges: true,
   show7tvPaints: true,
   tvChat: true,
+  tvChatSize: "m",
+  tvChatSide: "right",
+  tvChatMode: "side",
+  tvChatWidth: "m",
+  tvChatHeight: "m",
+  tvChatVPos: "bottom",
+  tvChatBg: "light",
   mentionSound: true,
   mentionVolume: 0.5,
   highlightWords: "",

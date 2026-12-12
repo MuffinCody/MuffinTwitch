@@ -5,7 +5,7 @@ import { StreamCard } from "./TvCards";
 import { focusFirst } from "./focus";
 
 /** Streams einer Kategorie als Raster */
-export function TvGame({ game, onOpen }: { game: HelixGame; onOpen(s: HelixStream): void }) {
+export function TvGame({ game, onOpen }: { game: HelixGame; onOpen(s: HelixStream, list: HelixStream[]): void }) {
   const [streams, setStreams] = useState<HelixStream[] | null>(null);
 
   useEffect(() => {
@@ -27,7 +27,7 @@ export function TvGame({ game, onOpen }: { game: HelixGame; onOpen(s: HelixStrea
       {streams?.length === 0 && <div className="tv-empty">{t("Gerade niemand live.")}</div>}
       <div className="tv-grid">
         {streams?.map((s, i) => (
-          <StreamCard key={s.user_login} stream={s} onOpen={onOpen} autoFocus={i === 0} />
+          <StreamCard key={s.user_login} stream={s} onOpen={(x) => onOpen(x, streams)} autoFocus={i === 0} />
         ))}
       </div>
     </div>
@@ -35,7 +35,7 @@ export function TvGame({ game, onOpen }: { game: HelixGame; onOpen(s: HelixStrea
 }
 
 /** Kanalsuche: Eingabefeld (öffnet die Bildschirmtastatur) und Treffer */
-export function TvSearch({ onOpen }: { onOpen(s: HelixStream): void }) {
+export function TvSearch({ onOpen }: { onOpen(s: HelixStream, list: HelixStream[]): void }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<HelixStream[]>([]);
   const input = useRef<HTMLInputElement>(null);
@@ -79,7 +79,7 @@ export function TvSearch({ onOpen }: { onOpen(s: HelixStream): void }) {
       {q.trim().length >= 2 && results.length === 0 && <div className="tv-empty">{t("Kein Kanal live gefunden.")}</div>}
       <div className="tv-grid">
         {results.map((s) => (
-          <StreamCard key={s.user_login} stream={s} onOpen={onOpen} />
+          <StreamCard key={s.user_login} stream={s} onOpen={(x) => onOpen(x, results)} />
         ))}
       </div>
     </div>

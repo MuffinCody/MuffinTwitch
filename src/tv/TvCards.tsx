@@ -10,12 +10,14 @@ interface StreamCardProps {
   onOpen(s: HelixStream): void;
   onFocus?(s: HelixStream): void;
   autoFocus?: boolean;
+  /** Läuft gerade im Player (Kanal-Leiste) */
+  current?: boolean;
 }
 
-export function StreamCard({ stream: s, onOpen, onFocus, autoFocus }: StreamCardProps) {
+export function StreamCard({ stream: s, onOpen, onFocus, autoFocus, current }: StreamCardProps) {
   return (
     <button
-      className="tv-card"
+      className={current ? "tv-card current" : "tv-card"}
       data-tv
       data-tv-autofocus={autoFocus ? "" : undefined}
       tabIndex={0}
@@ -35,9 +37,9 @@ export function StreamCard({ stream: s, onOpen, onFocus, autoFocus }: StreamCard
   );
 }
 
-export function GameCard({ game: g, onOpen }: { game: HelixGame; onOpen(g: HelixGame): void }) {
+export function GameCard({ game: g, onOpen, autoFocus }: { game: HelixGame; onOpen(g: HelixGame): void; autoFocus?: boolean }) {
   return (
-    <button className="tv-game" data-tv tabIndex={0} onClick={() => onOpen(g)}>
+    <button className="tv-game" data-tv data-tv-autofocus={autoFocus ? "" : undefined} tabIndex={0} onClick={() => onOpen(g)}>
       <img src={boxArt(g.box_art_url, 144, 192)} alt="" loading="lazy" />
       <div className="tv-game-name">{g.name}</div>
     </button>

@@ -39,10 +39,14 @@ pub async fn get_stream_url(state: State<'_, AppState>, login: String) -> Result
     });
 
     // Mit Web-Login: Konto mitschicken → Turbo/Abo-Vorteile (keine Werbung)
-    let web_token = state.auth.lock().await.web_token.clone();
+    let (web_token, token_client) = {
+        let auth = state.auth.lock().await;
+        (auth.web_token.clone(), auth.token_client_id())
+    };
 
     let request = |auth: Option<&str>| {
-        let mut req = state.http.post(GQL_URL).header("Client-ID", WEB_CLIENT_ID).json(&body);
+        let client_id = if auth.is_some() { token_client.as_str() } else { WEB_CLIENT_ID };
+        let mut req = state.http.post(GQL_URL).header("Client-ID", client_id).json(&body);
         if let Some(t) = auth {
             req = req.header("Authorization", format!("OAuth {t}"));
         }
