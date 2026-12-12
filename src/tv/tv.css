@@ -1,0 +1,365 @@
+/* ---------- Fernseher / Fire TV ----------
+   Alle Größen in rem; 1rem = 1/60 der Bildschirmbreite (bei 960 px CSS-Breite = 16 px).
+   So sieht die Oberfläche auf jedem Fernseher gleich groß aus. */
+html {
+  font-size: calc(100vw / 60);
+}
+body {
+  overflow: hidden;
+  background: #0e0e10;
+  color: #efeff1;
+}
+.tv-root {
+  position: fixed;
+  inset: 0;
+  /* Fernseher schneiden oft den Rand ab („Overscan“): Abstand zum Bildschirmrand halten */
+  padding: 0;
+}
+.tv-screen {
+  position: absolute;
+  inset: 0;
+}
+.tv-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+.tv-root button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Fokus: gut sichtbar aus drei Metern Entfernung */
+[data-tv] {
+  outline: none;
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+}
+[data-tv]:focus {
+  box-shadow: 0 0 0 0.2rem #fff;
+  transform: scale(1.06);
+  position: relative;
+  z-index: 2;
+}
+
+.tv-live {
+  background: #e91916;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0 0.3rem;
+  border-radius: 0.2rem;
+}
+.tv-empty {
+  color: #adadb8;
+  font-size: 1rem;
+  padding: 1rem 0;
+}
+
+/* ---------- Startseite ---------- */
+.tv-home {
+  display: flex;
+  height: 100%;
+}
+.tv-rail {
+  width: 3.6rem;
+  background: #18181b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 2rem;
+  flex: none;
+}
+.tv-rail-btn {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.6rem;
+  display: grid;
+  place-items: center;
+  color: #adadb8;
+}
+.tv-rail-btn.active {
+  color: #bf94ff;
+}
+.tv-rail-btn svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.tv-main {
+  flex: 1;
+  min-width: 0;
+  padding: 1.6rem 0 1rem 1.6rem;
+  overflow: hidden;
+}
+.tv-hero {
+  display: flex;
+  gap: 1.2rem;
+  height: 7rem;
+  margin-bottom: 0.6rem;
+  padding-right: 1.6rem;
+}
+.tv-hero-img {
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.5rem;
+  object-fit: cover;
+  background: #1f1f23;
+}
+.tv-hero-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-top: 0.4rem;
+}
+.tv-hero-name {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.tv-hero-meta {
+  color: #adadb8;
+  font-size: 0.95rem;
+}
+.tv-hero-title {
+  font-size: 0.95rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tv-row-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #adadb8;
+  margin: 0.4rem 0 0.3rem;
+}
+.tv-row {
+  display: flex;
+  gap: 0.8rem;
+  overflow-x: auto;
+  overflow-y: visible;
+  /* Platz, damit der vergrößerte Fokusrahmen nicht abgeschnitten wird */
+  padding: 0.4rem 1.6rem 0.6rem 0.3rem;
+  /* Beim Weiterblättern Abstand zum Rand lassen, damit die vergrößerte Karte ganz sichtbar bleibt */
+  scroll-padding-inline: 1rem 2rem;
+  scrollbar-width: none;
+}
+.tv-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Karten ---------- */
+.tv-card {
+  flex: none;
+  width: 11rem;
+  background: #1f1f23;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  text-align: left;
+}
+.tv-card-img {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #2a2a30;
+}
+.tv-card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.tv-card-img .tv-live {
+  position: absolute;
+  left: 0.35rem;
+  top: 0.35rem;
+}
+.tv-viewers {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  background: rgba(0, 0, 0, 0.7);
+  font-size: 0.7rem;
+  padding: 0 0.3rem;
+  border-radius: 0.2rem;
+}
+.tv-card-text {
+  padding: 0.4rem 0.55rem 0.5rem;
+}
+.tv-card-name,
+.tv-card-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tv-card-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.tv-card-sub {
+  font-size: 0.75rem;
+  color: #adadb8;
+}
+.tv-game {
+  flex: none;
+  width: 4.6rem;
+  text-align: center;
+  border-radius: 0.4rem;
+}
+.tv-game img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 0.4rem;
+  display: block;
+  background: #2a2a30;
+}
+.tv-game-name {
+  font-size: 0.7rem;
+  margin-top: 0.3rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Kategorie und Suche ---------- */
+.tv-page {
+  height: 100%;
+  overflow: hidden;
+  padding: 1.6rem 1.6rem 1rem;
+}
+.tv-page-title {
+  font-size: 1.6rem;
+  margin: 0 0 0.8rem;
+}
+.tv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.9rem;
+  padding: 0.4rem;
+  max-height: calc(100% - 3rem);
+  overflow-y: auto;
+  scroll-padding-block: 1rem;
+  scrollbar-width: none;
+}
+.tv-grid::-webkit-scrollbar {
+  display: none;
+}
+.tv-search {
+  width: 24rem;
+  font: inherit;
+  font-size: 1.1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.5rem;
+  border: 0.1rem solid #3a3a40;
+  background: #18181b;
+  color: #efeff1;
+  margin: 0 0 0.8rem 0.4rem;
+}
+
+/* ---------- Player ---------- */
+.tv-player {
+  display: flex;
+  height: 100%;
+  background: #000;
+}
+.tv-video-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.tv-video-wrap video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.tv-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+  color: #adadb8;
+}
+.tv-player-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 1.2rem 1.6rem 1.2rem;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.85) 35%);
+  opacity: 0;
+  transform: translateY(1rem);
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+}
+.tv-player-bar.show {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+/* Ausgeblendete Knöpfe nicht per Pfeiltaste erreichbar machen */
+.tv-player-bar:not(.show) [data-tv] {
+  visibility: hidden;
+}
+.tv-player-info {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.tv-player-name {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.tv-player-meta {
+  color: #adadb8;
+  font-size: 0.9rem;
+}
+.tv-player-title {
+  font-size: 0.9rem;
+  margin: 0.3rem 0 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tv-player-buttons {
+  display: flex;
+  gap: 0.7rem;
+}
+.tv-btn {
+  background: #2a2a30 !important;
+  border-radius: 0.4rem;
+  padding: 0.45rem 0.9rem !important;
+  font-size: 0.85rem;
+}
+.tv-chat {
+  width: 30%;
+  max-width: 18rem;
+  background: #18181b;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+.tv-chat-list {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0.6rem 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.tv-chat-list .line {
+  padding: 0.15rem 0;
+}
+.tv-chat-list img.emote {
+  height: 1.6em;
+}
+.tv-chat-hint {
+  font-size: 0.7rem;
+  color: #7a7a85;
+  padding: 0.4rem 0.7rem 0.6rem;
+}

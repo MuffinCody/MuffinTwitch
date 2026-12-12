@@ -154,8 +154,17 @@ pub async fn auth_get(state: State<'_, AppState>) -> Result<AuthInfo, String> {
     Ok(AuthInfo::from(&*auth))
 }
 
+/// Android/TV: Es gibt kein zweites Fenster. Die Anmeldung am Fernseher kommt
+/// in einer späteren Etappe (Koppeln mit der Desktop-App).
+#[cfg(mobile)]
+#[tauri::command]
+pub async fn auth_web_login(_app: AppHandle) -> Result<(), String> {
+    Err("Anmeldung auf diesem Gerät noch nicht verfügbar".into())
+}
+
 /// Öffnet die twitch.tv-Loginseite in einem eigenen Fenster und übernimmt
 /// nach erfolgreichem Login das Sitzungs-Token.
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn auth_web_login(app: AppHandle) -> Result<(), String> {
     if let Some(w) = app.get_webview_window(LOGIN_WINDOW) {

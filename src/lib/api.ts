@@ -245,6 +245,18 @@ export const twitchApi = {
     );
     return (r.games?.edges ?? []).map((e: any) => toGame(e.node));
   },
+  /** Beliebteste Live-Streams, optional nur in einer Sprache (z. B. "DE") */
+  async topStreams(language: string, first = 20): Promise<HelixStream[]> {
+    const options = language ? { languages: [language.toUpperCase()] } : {};
+    const r = await api.gql<{ streams: any }>(
+      `query NativTopStreams($first: Int, $options: StreamOptions) { streams(first: $first, options: $options) { edges { node { ${STREAM_FIELDS} broadcaster { ${USER_FIELDS} } } } } }`,
+      { first, options },
+    );
+    return (r.streams?.edges ?? [])
+      .map((e: any) => e.node)
+      .filter((n: any) => n?.broadcaster)
+      .map((n: any) => toStream(n.broadcaster, n));
+  },
   async streamsByGame(gameId: string, language: string, first = 40): Promise<HelixStream[]> {
     const options = language ? { languages: [language] } : {};
     const r = await api.gql<{ game: any }>(

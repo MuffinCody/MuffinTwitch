@@ -29,6 +29,8 @@ export interface Settings {
   chatAltRows: boolean;
   showBadges: boolean;
   show7tvPaints: boolean;
+  /** Fernseher: Chat neben dem Video anzeigen */
+  tvChat: boolean;
   // Chat-Verhalten
   mentionSound: boolean;
   mentionVolume: number;
@@ -90,6 +92,7 @@ const DEFAULTS: Settings = {
   chatAltRows: false,
   showBadges: true,
   show7tvPaints: true,
+  tvChat: true,
   mentionSound: true,
   mentionVolume: 0.5,
   highlightWords: "",

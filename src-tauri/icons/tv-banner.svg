@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="640" height="360">
+  <rect width="320" height="180" fill="#18181B"/>
+  <g transform="translate(28 50)">
+    <rect width="80" height="80" rx="18" fill="#9146FF"/>
+    <g transform="translate(17.5 15) scale(2.05)">
+      <path fill="#fff" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/>
+    </g>
+  </g>
+  <text x="124" y="98" font-family="Noto Sans, sans-serif" font-size="27" font-weight="700" fill="#EFEFF1">MuffinTwitch</text>
+  <text x="125" y="120" font-family="Noto Sans, sans-serif" font-size="13" fill="#ADADB8">Twitch auf dem Fernseher</text>
+</svg>

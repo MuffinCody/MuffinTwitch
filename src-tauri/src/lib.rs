@@ -55,6 +55,8 @@ fn log_error(message: String) {
 fn install_kind() -> &'static str {
     if cfg!(windows) {
         "windows"
+    } else if cfg!(target_os = "android") {
+        "android"
     } else if std::env::var_os("APPIMAGE").is_some() {
         "appimage"
     } else {
@@ -129,10 +131,14 @@ pub fn run() {
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
 
-    tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
+    let builder = tauri::Builder::default().plugin(tauri_plugin_opener::init());
+    // Selbst-Update und Neustart gibt es nur auf dem Desktop (Android: neue APK installieren)
+    #[cfg(desktop)]
+    let builder = builder
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_process::init());
+
+    builder
         .setup(|app| {
             let dir = app.path().app_config_dir()?;
             std::fs::create_dir_all(&dir).ok();

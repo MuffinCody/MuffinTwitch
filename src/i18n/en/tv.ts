@@ -1,0 +1,21 @@
+/** Englisch: Fernseher-Oberfläche (Android TV / Fire TV) */
+export const tv: Record<string, string> = {
+  LIVE: "LIVE",
+  Startseite: "Home",
+  Suchen: "Search",
+  "{n} Zuschauer": "{n} viewers",
+  "Twitch ist gerade nicht erreichbar.": "Twitch can't be reached right now.",
+  "Lädt …": "Loading…",
+  "Beliebt gerade": "Popular right now",
+  Kategorien: "Categories",
+  "Gerade niemand live.": "Nobody is live right now.",
+  "Kanal suchen": "Search channels",
+  "Kein Kanal live gefunden.": "No live channel found.",
+  Auto: "Auto",
+  "{name} ist offline": "{name} is offline",
+  "Stream konnte nicht geladen werden.": "The stream couldn't be loaded.",
+  "Chat ausblenden": "Hide chat",
+  "Chat einblenden": "Show chat",
+  "Qualität: {q}": "Quality: {q}",
+  "Nur lesen": "Read only",
+};

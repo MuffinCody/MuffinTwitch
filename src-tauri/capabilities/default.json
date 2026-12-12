@@ -1,15 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Rechte für das Hauptfenster",
+  "description": "Rechte für das Hauptfenster (alle Plattformen)",
   "windows": [
     "main"
   ],
   "permissions": [
     "core:default",
-    "core:window:allow-set-fullscreen",
-    "opener:default",
-    "updater:default",
-    "process:allow-restart"
+    "opener:default"
   ]
 }
