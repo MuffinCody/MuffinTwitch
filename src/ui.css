@@ -536,7 +536,6 @@ button.brand:hover { background: var(--bg-4) !important; }
 .ch-card { display: flex; align-items: center; gap: 10px; padding: 9px 8px 8px 10px; }
 .ch-card-avatar { position: relative; flex: none; display: grid; place-items: center; }
 .ch-card-avatar img, .ch-card-avatar .ch-avatar-ph { border-radius: 50%; display: block; border: 2px solid transparent; padding: 2px; box-sizing: content-box; }
-.ch-card-avatar.live img, .ch-card-avatar.live .ch-avatar-ph { border-color: var(--live); }
 .ch-live { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); background: var(--live); color: #fff; font-size: 9px; font-weight: 800; letter-spacing: 0.04em; border-radius: 3px; padding: 0 4px; line-height: 13px; }
 .ch-card-text { min-width: 0; flex: 1; }
 .ch-card-name { font-weight: 700; font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
