@@ -137,9 +137,8 @@ export function ChatHeader(p: Props) {
         <div className="ch-card">
           {c ? (
             <>
-              <div className={`ch-card-avatar ${i?.live ? "live" : ""}`}>
+              <div className="ch-card-avatar">
                 <Avatar src={i?.avatar} name={i?.name ?? c} size={36} />
-                {i?.live && <span className="ch-live">LIVE</span>}
               </div>
               <div className="ch-card-text">
                 <div className="ch-card-name">{i?.name ?? c}</div>
