@@ -117,17 +117,57 @@ fn install_crash_recovery(window: &tauri::WebviewWindow) {
     });
 }
 
+/// Ab dieser Hauptversion läuft der DMA-BUF-Renderer von WebKitGTK mit NVIDIA
+/// (explizite Synchronisierung unter Wayland gibt es seit 555, stabil ab 560).
+#[cfg(target_os = "linux")]
+const NVIDIA_DMABUF_OK: u32 = 560;
+
+/// NVIDIA-Treiber geladen, der für den DMA-BUF-Renderer zu alt ist?
+/// Unbekannte Version gilt als alt – lieber langsamer als ein leeres Fenster.
+#[cfg(target_os = "linux")]
+fn nvidia_needs_dmabuf_workaround() -> bool {
+    let Ok(text) = std::fs::read_to_string("/proc/driver/nvidia/version") else {
+        // Kein NVIDIA-Treiber (oder nicht lesbar): Ordner da → vorsichtshalber alt
+        return std::path::Path::new("/proc/driver/nvidia").exists();
+    };
+    nvidia_major(&text).map_or(true, |major| major < NVIDIA_DMABUF_OK)
+}
+
+/// Hauptversion aus „NVRM version: NVIDIA UNIX … Kernel Module  620.85.02  Release Build …“
+#[cfg(target_os = "linux")]
+fn nvidia_major(text: &str) -> Option<u32> {
+    let line = text.lines().next()?;
+    line.split_whitespace()
+        .filter(|w| w.contains('.') && w.chars().all(|c| c.is_ascii_digit() || c == '.'))
+        .find_map(|w| w.split('.').next()?.parse().ok())
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod nvidia_tests {
+    use super::nvidia_major;
+
+    #[test]
+    fn reads_major_version() {
+        let open = "NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  620.85.02  Release Build  (builder)  Mi 9. Dez 2026\nGCC version: gcc 15.2";
+        assert_eq!(nvidia_major(open), Some(620));
+        let classic = "NVRM version: NVIDIA UNIX x86_64 Kernel Module  550.120  Fri Sep 13 10:10:01 UTC 2024";
+        assert_eq!(nvidia_major(classic), Some(550));
+        assert_eq!(nvidia_major("kaputt"), None);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     std::panic::set_hook(Box::new(|info| {
         log_line(&format!("PANIC: {info}"));
     }));
 
-    // Linux + NVIDIA-Treiber: WebKitGTK zeigt mit dem DMA-BUF-Renderer oft nur ein leeres Fenster
+    // Linux + alter NVIDIA-Treiber: WebKitGTK zeigt mit dem DMA-BUF-Renderer oft nur
+    // ein leeres Fenster. Neuere Treiber können ihn – und ohne ihn ruckelt das Video im
+    // Fenster, weil jedes Bild über den Hauptspeicher kopiert wird. Selbst gesetzt
+    // (z. B. WEBKIT_DISABLE_DMABUF_RENDERER=0) hat immer Vorrang.
     #[cfg(target_os = "linux")]
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none()
-        && std::path::Path::new("/proc/driver/nvidia").exists()
-    {
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() && nvidia_needs_dmabuf_workaround() {
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
 
