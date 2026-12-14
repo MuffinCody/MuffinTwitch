@@ -164,7 +164,7 @@ mod tests {
 
     #[test]
     fn rejects_wrong_signature() {
-        // Echter öffentlicher Schlüssel der App, Signatur passt nicht zu den Daten
+        // Früherer Schlüssel der App (bis 0.4.8) mit echter Signatur, die nicht zu den Daten passt
         let pk = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk2QkJFRjk1MTlGN0MzMzgKUldRNHcvY1psZSs3bG5KODR3TlZIcGJrWXdQMkM1WVArZUt0d3BFVzdKZVZZUWNFY3poalhCRjAK";
         let sig = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNHcvY1psZSs3bHNjWHlMOUhuSGN4MWxlaVpiUTY4MkMvREM1eGszSlI0Q3JvQjBCSXpuWThPbkRzTCtSN2YvcnFWbEVnNWNqRllJRy8zeko3VjNOR1V6dWYvTkJnQVFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NzAzOTUxCWZpbGU6TXVmZmluVHdpdGNoXzAuNC42X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjQuNgpUVWp1cnRwQlRONWN0Mnk0VURHSTJDenZ1SkNST0lnblZKMmxZT0JSbExyZE0rVUdsNzY3dkZjZlNYaExJS0Znenh1K2QwMFk2dTZ3Z2htalJ0V2JCdz09Cg==";
         assert!(verify(b"nicht das echte Paket", sig, pk, "0.4.6").is_err());
