@@ -1,7 +1,8 @@
-// Updates: Prüfen, herunterladen und installieren über den signierten Tauri-Updater.
-// Installiert wird nur, wenn die Signatur zum in der App eingebauten öffentlichen
-// Schlüssel passt. Linux-Pakete (deb/rpm/Arch) aktualisiert der Paketmanager –
-// dort zeigt die App nur an, dass es eine neue Version gibt.
+// Updates: Prüfen, herunterladen und installieren. Installiert wird nur, wenn die
+// Signatur zum in der App eingebauten öffentlichen Schlüssel passt.
+// Windows, AppImage, .deb und .rpm: Tauri-Updater. Arch-Paket: eigener Weg in Rust
+// (arch_update.rs), weil der Tauri-Updater kein pacman kennt.
+// Hat ein Release für diese Installationsart (noch) kein Update, wird es nur angezeigt.
 
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -20,6 +21,9 @@ export type UpdateState =
 
 let state: UpdateState = { kind: "idle" };
 let pending: Update | null = null;
+/** Arch: gefundenes Update (Prüfung und Installation in Rust) */
+type ArchUpdate = { version: string; notes: string; url: string; signature: string };
+let archPending: ArchUpdate | null = null;
 const listeners = new Set<() => void>();
 
 function set(s: UpdateState) {
@@ -63,15 +67,27 @@ export async function checkForUpdates(silent = false) {
   try {
     const current = await getVersion();
     const kind = await invoke<string>("install_kind");
-    if (kind === "linux-package") {
-      await checkInfoOnly(current);
+    pending = null;
+    archPending = null;
+    if (kind === "arch") {
+      let found: ArchUpdate | null;
+      try {
+        found = await invoke<ArchUpdate | null>("arch_update_check");
+      } catch {
+        // z. B. älteres Release ohne Arch-Paket: nur anzeigen
+        await checkInfoOnly(current);
+        return;
+      }
+      archPending = found;
+      if (found) set({ kind: "available", version: found.version, notes: found.notes, canInstall: true });
+      else set({ kind: "none", current });
       return;
     }
     try {
       pending = await check();
     } catch (e) {
-      // z. B. AppImage, wenn das Release (noch) kein signiertes Linux-Update enthält
-      if (kind === "appimage") {
+      // Linux: Release (noch) ohne signiertes Update für diese Installationsart
+      if (kind === "appimage" || kind === "linux-package") {
         await checkInfoOnly(current);
         return;
       }
@@ -86,6 +102,19 @@ export async function checkForUpdates(silent = false) {
 
 /** Update herunterladen, Signatur prüfen (macht der Updater), installieren und neu starten. */
 export async function installUpdate() {
+  const a = archPending;
+  if (a) {
+    // Laden, Signatur prüfen, mit pacman installieren (fragt nach dem Passwort)
+    set({ kind: "downloading", version: a.version, percent: null });
+    try {
+      await invoke("arch_update_install", { version: a.version, url: a.url, signature: a.signature });
+      set({ kind: "installing", version: a.version });
+      await relaunch();
+    } catch (e) {
+      set({ kind: "error", message: String(e) });
+    }
+    return;
+  }
   const u = pending;
   if (!u) return;
   let total = 0;

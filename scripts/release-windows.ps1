@@ -12,4 +12,5 @@ try {
 } finally {
   Remove-Item Env:TAURI_SIGNING_PRIVATE_KEY, Env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD -ErrorAction SilentlyContinue
 }
-if ($Notes) { node scripts/make-latest-json.mjs $Notes } else { node scripts/make-latest-json.mjs }
+# Normalerweise baut GitHub Actions alles (release.yml). Dies nur als Notlösung von Hand:
+node scripts/make-latest-json.mjs src-tauri/target/release/bundle/nsis $Notes

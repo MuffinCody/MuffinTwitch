@@ -1,0 +1,185 @@
+# Baut MuffinTwitch für alle Systeme, signiert alles für die Auto-Updates und hängt
+# es an das GitHub-Release – samt latest.json, die die App beim Update-Check liest:
+#   Windows: Installer (.exe)
+#   Linux:   .deb (Ubuntu/Debian), .rpm (Fedora), .pkg.tar.zst (Arch), .AppImage (alle Distros)
+# Startet automatisch bei einem neuen Release oder per Hand (Actions → Release → Run workflow)
+# mit einem bestehenden Tag, z. B. um ein Release neu zu bauen.
+#
+# Signiert wird erst im letzten Schritt, nur dort ist der private Schlüssel verfügbar
+# (Repository-Secrets TAURI_SIGNING_PRIVATE_KEY und ggf. TAURI_SIGNING_PRIVATE_KEY_PASSWORD).
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release-Tag, z. B. v0.4.8"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  linux:
+    # Ältere Ubuntu-Version → läuft auch auf älteren Distros (glibc)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Systempakete
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libfuse2 file \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Bauen (deb, rpm, AppImage)
+        # Signiert wird später im Release-Schritt
+        run: npx tauri build --bundles deb,rpm,appimage --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
+            src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Bauen (Installer)
+        shell: bash
+        run: npx tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+
+  arch:
+    needs: linux
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: pkgs
+
+      - name: Arch-Paket bauen
+        run: |
+          pacman -Syu --noconfirm --needed base-devel
+          useradd -m builder
+          mkdir /build
+          cp packaging/arch/PKGBUILD /build/
+          cp pkgs/deb/*.deb /build/
+          ver="${TAG#v}"
+          sed -i "s/^pkgver=.*/pkgver=${ver}/" /build/PKGBUILD
+          chown -R builder /build
+          cd /build && su builder -c "makepkg -d --noconfirm"
+          mkdir -p "$GITHUB_WORKSPACE/out" && cp /build/*.pkg.tar.zst "$GITHUB_WORKSPACE/out/"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-package
+          path: out/*.pkg.tar.zst
+          if-no-files-found: error
+
+  release:
+    needs: [linux, windows, arch]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          sparse-checkout: |
+            scripts
+            src-tauri/tauri.conf.json
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Signieren
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Secret TAURI_SIGNING_PRIVATE_KEY fehlt – ohne Signatur gibt es keine Auto-Updates."
+            exit 1
+          fi
+          ver="${TAG#v}"
+          find out -type f \( -name '*-setup.exe' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.pkg.tar.zst' \) -print0 \
+            | while IFS= read -r -d '' f; do
+                echo "Signiere $(basename "$f")"
+                npx --yes @tauri-apps/cli@2 signer sign --app-version "$ver" "$f"
+              done
+
+      - name: latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body -q .body > notes.txt
+          node scripts/make-latest-json.mjs out notes.txt
+
+      - name: An das Release hängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find out -type f \( -name '*-setup.exe' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.pkg.tar.zst' -o -name '*.sig' \) -print0 \
+            | xargs -0 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$TAG" latest.json --repo "$GITHUB_REPOSITORY" --clobber

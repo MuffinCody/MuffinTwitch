@@ -1,6 +1,6 @@
 [package]
 name = "muffintwitch"
-version = "0.4.8"
+version = "0.4.9"
 description = "Native Twitch Client mit Multiview und 7TV"
 edition = "2021"
 
@@ -20,6 +20,10 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 tokio = { version = "1", features = ["sync", "time"] }
 url = "2"
 percent-encoding = "2"
+# Arch-Updates: Signatur wie der Tauri-Updater prüfen
+minisign-verify = "0.3"
+base64 = "0.22"
+semver = "1"
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"

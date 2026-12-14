@@ -130,7 +130,7 @@ export const settings: Record<string, string> = {
   "Update-Prüfung fehlgeschlagen": "Update check failed",
   "Jetzt aktualisieren": "Update now",
   "Zur Download-Seite": "Go to download page",
-  "Mit deb/rpm/Arch-Paketen installierst du Updates über die Download-Seite bzw. deinen Paketmanager.": "With deb/rpm/Arch packages, install updates from the download page or your package manager.",
+  "Für deine Installation enthält dieses Release noch kein automatisches Update – lade es von der Download-Seite.": "This release has no automatic update for your installation yet – get it from the download page.",
   "Updates sind signiert – die App installiert nur Versionen, deren Signatur zum eingebauten Schlüssel passt.": "Updates are signed – the app only installs versions whose signature matches its built-in key.",
 
   // Twitch Turbo

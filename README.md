@@ -84,7 +84,7 @@ No developer account or own Twitch app is needed – everything important runs t
 - The repository and releases contain no tokens, keys or personal data. Your own app only needs its public client ID.
 - A strict Content Security Policy only allows connections to Twitch, 7TV, BTTV/FFZ and the chat-history services – even injected code could not send your token elsewhere.
 - The Twitch login window has no access to app functions; the video proxy only forwards to Twitch's video servers.
-- Updates are signed: the app only installs an update whose signature matches the public key built into it. The private key never leaves the maintainer's computer.
+- Updates are signed: the app only installs an update whose signature matches the public key built into it. The private key is stored only as an encrypted GitHub Actions secret and is used in a single release step.
 
 ### Build it yourself
 
@@ -95,7 +95,7 @@ On Linux additionally the Tauri system packages (see [Tauri prerequisites](https
 npm install
 npm run app        # development mode with hot reload
 npm run app:build  # release build (.exe + installer)
-npm run release:win  # maintainers only: signed installer + latest.json for the auto-updater (needs the private signing key)
+# Releases: publishing a GitHub release builds and signs everything (.github/workflows/release.yml)
 ```
 
 Output:
@@ -118,7 +118,7 @@ Output:
 | `src/lib/emotes.ts`, `src/lib/seventv.ts` | 7TV / BTTV / FFZ, 7TV EventAPI & paints |
 | `src/lib/i18n.ts`, `src/i18n/` | Translations (German is the source text, English dictionary) |
 | `src/components/` | UI (player, multiview, chat, menus) |
-| `.github/workflows/linux.yml`, `packaging/arch/` | Linux build (deb, rpm, AppImage, Arch package) |
+| `.github/workflows/release.yml`, `packaging/arch/` | Release build for Windows and Linux (exe, deb, rpm, AppImage, Arch package), signed, with latest.json |
 
 Crash/error log: `%APPDATA%\dev.nativ.twitchclient\nativ.log`
 
@@ -208,7 +208,7 @@ Ein Entwickler-Konto oder eine eigene Twitch-App ist nicht nötig – alles Wich
 - Repository und Releases enthalten keine Tokens, Schlüssel oder persönlichen Daten. Die eigene App braucht nur ihre öffentliche Client-ID.
 - Eine strenge Content-Security-Policy erlaubt nur Verbindungen zu Twitch, 7TV, BTTV/FFZ und den Chatverlauf-Diensten – selbst eingeschleuster Code könnte dein Token nicht woandershin schicken.
 - Das Twitch-Loginfenster hat keinen Zugriff auf App-Funktionen; der Video-Proxy leitet nur zu Twitchs Videoservern weiter.
-- Updates sind signiert: Die App installiert nur Updates, deren Signatur zum eingebauten öffentlichen Schlüssel passt. Der private Schlüssel verlässt nie den Rechner des Maintainers.
+- Updates sind signiert: Die App installiert nur Updates, deren Signatur zum eingebauten öffentlichen Schlüssel passt. Der private Schlüssel liegt nur als verschlüsseltes GitHub-Actions-Secret vor und wird in einem einzigen Release-Schritt verwendet.
 
 ### Selbst bauen
 
@@ -219,7 +219,7 @@ Unter Linux zusätzlich die Tauri-Systempakete (siehe [Tauri-Voraussetzungen](ht
 npm install
 npm run app        # Entwicklungsmodus mit Hot-Reload
 npm run app:build  # Release-Build (.exe + Installer)
-npm run release:win  # nur für Maintainer: signierter Installer + latest.json für den Auto-Updater (braucht den privaten Signaturschlüssel)
+# Releases: Ein veröffentlichtes GitHub-Release baut und signiert alles (.github/workflows/release.yml)
 ```
 
 Ergebnis:
@@ -242,7 +242,7 @@ Ergebnis:
 | `src/lib/emotes.ts`, `src/lib/seventv.ts` | 7TV / BTTV / FFZ, 7TV-EventAPI & Paints |
 | `src/lib/i18n.ts`, `src/i18n/` | Übersetzungen (Deutsch ist der Ausgangstext, englisches Wörterbuch) |
 | `src/components/` | Oberfläche (Player, Multiview, Chat, Menüs) |
-| `.github/workflows/linux.yml`, `packaging/arch/` | Linux-Build (deb, rpm, AppImage, Arch-Paket) |
+| `.github/workflows/release.yml`, `packaging/arch/` | Release-Build für Windows und Linux (exe, deb, rpm, AppImage, Arch-Paket), signiert, mit latest.json |
 
 Absturz- und Fehlerprotokoll: `%APPDATA%\dev.nativ.twitchclient\nativ.log`
 

@@ -242,7 +242,7 @@ function UpdateSection() {
         </div>
       )}
       {u.kind === "available" && !u.canInstall && (
-        <p className="muted small">{t("Mit deb/rpm/Arch-Paketen installierst du Updates über die Download-Seite bzw. deinen Paketmanager.")}</p>
+        <p className="muted small">{t("Für deine Installation enthält dieses Release noch kein automatisches Update – lade es von der Download-Seite.")}</p>
       )}
       {u.kind === "available" && u.notes && <pre className="update-notes">{u.notes}</pre>}
       {u.kind === "error" && <div className="error small">{u.message}</div>}
