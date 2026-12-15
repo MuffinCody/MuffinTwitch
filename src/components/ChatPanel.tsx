@@ -129,12 +129,18 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
       if (!paused) setPaused(true);
     }
   };
+  /** Letzte Scroll-Position, um die Richtung zu erkennen */
+  const lastTop = useRef(0);
   const onScroll = () => {
     const el = listRef.current;
     if (!el) return;
     const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+    // Weiches Scrollen: Das erste Scroll-Ereignis nach dem Mausrad liegt nur wenige Pixel über
+    // dem Boden. Wer gerade hochscrollt, ist nicht "unten angekommen" → Pause nicht aufheben.
+    const movedUp = el.scrollTop < lastTop.current - 1;
+    lastTop.current = el.scrollTop;
     // Beim Zurückscrollen etwas Spielraum: Zeilen werden beim Sichtbarwerden noch neu vermessen
-    const atBottom = dist < 40 || (paused && dist < 150 && !userScrollingUp.current);
+    const atBottom = !movedUp && (dist < 40 || (paused && dist < 150 && !userScrollingUp.current));
     if (atBottom) {
       userScrolling.current = false;
       if (paused) {
