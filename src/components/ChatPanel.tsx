@@ -8,6 +8,7 @@ import { useSettings } from "../lib/settings";
 import { usePoints, formatPoints } from "../lib/points";
 import { PointsMenu, pointsIcon } from "./PointsMenu";
 import { ChatLine } from "./ChatLine";
+import { EmotePreview } from "./EmotePreview";
 import { EmotePicker, rememberEmote } from "./EmotePicker";
 import { Icon } from "./Icon";
 import { ShareBanner } from "./ShareBanner";
@@ -278,6 +279,7 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
       )}
 
       <div className="chat-list-wrap">
+      <EmotePreview container={listRef} />
       {showUsers && target && (
         <ChatterList
           channel={target}

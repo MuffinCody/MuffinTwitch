@@ -29,7 +29,7 @@ function EmoteImg({ e, overlays }: { e: Emote; overlays: Emote[] }) {
       src={x.url}
       srcSet={x.srcset}
       alt={x.name}
-      title={`${x.name} (${x.provider.toUpperCase()})`}
+      data-provider={x.provider.toUpperCase()}
       loading="lazy"
       decoding="async"
     />

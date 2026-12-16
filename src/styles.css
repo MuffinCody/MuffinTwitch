@@ -178,6 +178,17 @@ kbd { background: var(--bg-4); border: 1px solid var(--line); border-radius: 4px
 
 .emote { height: var(--emote-h, 28px); vertical-align: middle; margin: -4px 1px; }
 .emote-stack { display: inline-grid; vertical-align: middle; margin: -4px 1px; }
+.emote-preview {
+  position: fixed; z-index: 50; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 8px 8px; border-radius: 8px;
+  background: var(--bg-3); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+/* Feste Fläche, Bild nie größer als im Original (alte Twitch-Emotes sind nur 75 px groß) */
+.emote-preview .emote-preview-img { width: 112px; height: 112px; display: grid; place-items: center; }
+.emote-preview img { max-width: 112px; max-height: 112px; }
+.emote-preview b { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emote-preview small { font-size: 11px; color: var(--muted); }
 .emote-stack > .emote { grid-area: 1 / 1; margin: 0; justify-self: center; align-self: center; }
 
 .resume {
