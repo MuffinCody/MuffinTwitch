@@ -18,7 +18,7 @@ const ALLOWED_HOSTS: &[&str] = &[
     "akamaized.net",
 ];
 
-fn host_allowed(host: &str) -> bool {
+pub(crate) fn host_allowed(host: &str) -> bool {
     ALLOWED_HOSTS
         .iter()
         .any(|h| host == *h || host.ends_with(&format!(".{h}")))
@@ -62,6 +62,34 @@ fn rewrite_playlist(text: &str, base: &url::Url) -> String {
     out
 }
 
+/// Twitch meldet in Medien-Playlists TARGETDURATION 6, obwohl die Segmente 2 s lang sind.
+/// hls.js hält damit mindestens eine TARGETDURATION Abstand zur Live-Kante und lädt die
+/// Playlist seltener neu – das kostet Sekunden. Gesetzt wird die tatsächlich längste
+/// Segmentdauer (gerundet), so wie es die HLS-Spezifikation verlangt.
+/// (Twitchs `#EXT-X-TWITCH-PREFETCH`-Segmente bleiben ungenutzt: Der Proxy kann ein noch
+/// entstehendes Segment nur als Ganzes weitergeben, und das brachte im Test Hänger.)
+pub(crate) fn fix_target_duration(text: &str) -> String {
+    let longest = text
+        .lines()
+        .filter_map(|l| l.strip_prefix("#EXTINF:"))
+        .filter_map(|l| l.split(',').next()?.trim().parse::<f64>().ok())
+        .fold(None, |m: Option<f64>, d| Some(m.map_or(d, |m| m.max(d))));
+    let Some(longest) = longest else {
+        return text.to_string(); // keine Medien-Playlist
+    };
+    let target = longest.round().max(1.0) as u64;
+    let mut out = String::with_capacity(text.len());
+    for line in text.lines() {
+        if line.starts_with("#EXT-X-TARGETDURATION:") {
+            out.push_str(&format!("#EXT-X-TARGETDURATION:{target}"));
+        } else {
+            out.push_str(line);
+        }
+        out.push('\n');
+    }
+    out
+}
+
 pub async fn handle(client: reqwest::Client, request: Request<Vec<u8>>) -> Response<Vec<u8>> {
     let path = request.uri().path().trim_start_matches('/');
     let decoded = percent_decode_str(path).decode_utf8_lossy().to_string();
@@ -98,7 +126,7 @@ pub async fn handle(client: reqwest::Client, request: Request<Vec<u8>>) -> Respo
         || bytes.starts_with(b"#EXTM3U");
 
     let body = if is_playlist && status.is_success() {
-        rewrite_playlist(&String::from_utf8_lossy(&bytes), &final_url).into_bytes()
+        fix_target_duration(&rewrite_playlist(&String::from_utf8_lossy(&bytes), &final_url)).into_bytes()
     } else {
         bytes.to_vec()
     };
@@ -110,4 +138,23 @@ pub async fn handle(client: reqwest::Client, request: Request<Vec<u8>>) -> Respo
         .header(header::CACHE_CONTROL, "no-store")
         .body(body)
         .unwrap_or_else(|_| error(StatusCode::INTERNAL_SERVER_ERROR, "response build failed"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fix_target_duration;
+
+    #[test]
+    fn target_duration_matches_segments() {
+        let pl = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:2.000,live\nhttps://a/1.ts\n#EXTINF:2.002,live\nhttps://a/2.ts\n#EXT-X-TWITCH-PREFETCH:https://a/3.ts\n";
+        let out = fix_target_duration(pl);
+        assert!(out.contains("#EXT-X-TARGETDURATION:2\n"));
+        assert!(out.contains("#EXT-X-TWITCH-PREFETCH:https://a/3.ts\n"));
+    }
+
+    #[test]
+    fn master_playlist_unchanged() {
+        let pl = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nhttps://a/x.m3u8\n";
+        assert_eq!(fix_target_duration(pl), pl);
+    }
 }

@@ -81,6 +81,7 @@ export function PlayerTile(p: Props) {
         setLevel(cur);
       },
       onAutoplayMuted: () => !cancelled && setAutoplayBlocked(true),
+      cancelled: () => cancelled,
     })
       .then((h) => {
         if (cancelled) h.destroy();

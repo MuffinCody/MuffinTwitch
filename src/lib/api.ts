@@ -48,6 +48,8 @@ export function hasOwnApp() {
 
 export const api = {
   getStreamUrl: (login: string) => invoke<string>("get_stream_url", { login }),
+  /** Lokaler Streaming-Server für niedrige Latenz (nur Desktop, sonst null) */
+  streamBase: () => invoke<string | null>("stream_base").catch(() => null),
   authGet: () => invoke<AuthInfo>("auth_get"),
   authWebLogin: () => invoke<void>("auth_web_login"),
   authLogout: () => invoke<void>("auth_logout"),

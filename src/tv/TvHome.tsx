@@ -221,6 +221,7 @@ function HeroPreview({ stream, active }: { stream: HelixStream; active: boolean 
         preferSource: false,
         onStatus: (s) => !cancelled && setPlaying(s.kind === "playing"),
         onLevels: () => lower(),
+        cancelled: () => cancelled,
       })
         .then((h) => {
           if (cancelled) h.destroy();

@@ -1,5 +1,6 @@
 import Hls, { type HlsConfig, type Level } from "hls.js";
 import { api, proxify } from "./api";
+import { attachLiveCatchUp, liveConfig } from "./livePlayback";
 
 /** hls.js-Loader, der jede Anfrage über den Rust-Proxy schickt. */
 const BaseLoader = Hls.DefaultConfig.loader as any;
@@ -44,6 +45,8 @@ interface Options {
   onLevels(levels: QualityOption[], current: number): void;
   /** Browser hat Ton beim Autostart verboten → Video läuft stumm */
   onAutoplayMuted?(): void;
+  /** Wurde der Player inzwischen nicht mehr gebraucht (Kanalwechsel, Neuladen)? */
+  cancelled?(): boolean;
 }
 
 export async function createPlayer(
@@ -52,28 +55,44 @@ export async function createPlayer(
   opts: Options,
 ): Promise<PlayerHandle> {
   opts.onStatus({ kind: "loading" });
-  const masterUrl = await api.getStreamUrl(login);
+  const [masterUrl, streamBase] = await Promise.all([api.getStreamUrl(login), opts.lowLatency ? api.streamBase() : null]);
+  // Während des Wartens kann schon ein neuer Player für dasselbe Video-Element entstanden sein.
+  // Dann das Element nicht anfassen – sonst schließt dieser hier dessen Videoquelle
+  // ("MediaSource closed": schwarzes Bild, Neustart, Ton wieder an).
+  if (opts.cancelled?.()) {
+    return { destroy() {}, setQuality() {}, levels: () => [], currentLevel: () => -1 };
+  }
 
   const config: Partial<HlsConfig> = {
     loader: ProxyLoader as any,
     enableWorker: true,
+    // Twitch hat keine LL-HLS-Teile; die niedrige Latenz kommt aus livePlayback.ts
     lowLatencyMode: false,
     // Kleine Puffer → deutlich weniger RAM pro Stream (wichtig im Multiview)
     backBufferLength: 8,
     maxBufferLength: 12,
     maxMaxBufferLength: 20,
     maxBufferSize: 30 * 1000 * 1000,
-    liveSyncDurationCount: opts.lowLatency ? 2 : 3,
-    liveMaxLatencyDurationCount: opts.lowLatency ? 5 : 10,
-    maxLiveSyncPlaybackRate: opts.lowLatency ? 1.3 : 1,
+    // Abstand zur Live-Kante in Sekunden. Die "Count"-Varianten multiplizieren mit der
+    // TARGETDURATION der Playlist – bei Twitch ergab das 12 s statt der gewollten 2 Segmente.
+    // Weiter hinten als liveMaxLatencyDuration → zur Live-Kante springen.
+    // (Mit Streaming-Server ersetzt liveConfig diese Werte, siehe unten.)
+    liveSyncDuration: opts.lowLatency ? 3 : 6,
+    liveMaxLatencyDuration: opts.lowLatency ? 8 : 15,
+    // Kein Aufholen per Tempo: WebKitGTK (GStreamer) baut bei jeder Tempoänderung die Wiedergabe
+    // neu auf – kurz schwarzes Bild, Ton springt wieder an. Zu weit hinten → Sprung (liveMaxLatencyDuration).
+    maxLiveSyncPlaybackRate: 1,
     capLevelToPlayerSize: !opts.preferSource,
     startLevel: -1,
     manifestLoadingMaxRetry: 1,
     levelLoadingMaxRetry: 4,
     fragLoadingMaxRetry: 6,
+    // Niedrige Latenz auf dem Desktop: angekündigte Segmente Stück für Stück laden (livePlayback.ts)
+    ...(streamBase ? liveConfig({ base: streamBase, behind: 2, maxBehind: 7, hls: () => hls }) : {}),
   };
 
   const hls = new Hls(config);
+  if (streamBase) attachLiveCatchUp(hls, video);
   let destroyed = false;
   let mediaRecoveries = 0;
 
@@ -139,13 +158,19 @@ export async function createPlayer(
 
   hls.loadSource(proxify(masterUrl));
   hls.attachMedia(video);
+  /** Eigene Videoquelle – beim Aufräumen nur sie entfernen, nie die eines neueren Players */
+  let ownSrc = "";
+  hls.once(Hls.Events.MEDIA_ATTACHED, () => (ownSrc = video.src));
 
   return {
     destroy() {
       destroyed = true;
+      const mine = !ownSrc || video.src === ownSrc;
       hls.destroy();
-      video.removeAttribute("src");
-      video.load();
+      if (mine) {
+        video.removeAttribute("src");
+        video.load();
+      }
     },
     setQuality(index: number) {
       hls.currentLevel = index;

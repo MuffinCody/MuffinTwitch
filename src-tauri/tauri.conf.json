@@ -31,7 +31,7 @@
         "media-src": "'self' blob: data: twproxy: http://twproxy.localhost",
         "worker-src": "'self' blob:",
         "font-src": "'self' data:",
-        "connect-src": "'self' ipc: http://ipc.localhost twproxy: http://twproxy.localhost https://7tv.io wss://events.7tv.io https://api.betterttv.net https://recent-messages.robotty.de https://logs.ivr.fi wss://irc-ws.chat.twitch.tv",
+        "connect-src": "'self' ipc: http://ipc.localhost twproxy: http://twproxy.localhost http://127.0.0.1:* https://7tv.io wss://events.7tv.io https://api.betterttv.net https://recent-messages.robotty.de https://logs.ivr.fi wss://irc-ws.chat.twitch.tv",
         "frame-src": "'none'",
         "object-src": "'none'",
         "base-uri": "'self'",

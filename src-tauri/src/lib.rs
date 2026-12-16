@@ -6,6 +6,7 @@ mod drops;
 mod follow;
 mod points;
 mod proxy;
+mod stream_server;
 mod share;
 mod stream;
 mod subs;
@@ -212,6 +213,9 @@ pub fn run() {
                 .connect_timeout(std::time::Duration::from_secs(10))
                 .timeout(std::time::Duration::from_secs(30))
                 .build()?;
+            // Segmente für niedrige Latenz Stück für Stück durchreichen (nur Desktop)
+            #[cfg(desktop)]
+            stream_server::start(http.clone());
             app.manage(AppState {
                 http,
                 auth: Mutex::new(auth),
@@ -238,6 +242,7 @@ pub fn run() {
             arch_update::arch_update_check,
             arch_update::arch_update_install,
             stream::get_stream_url,
+            stream_server::stream_base,
             points::channel_points,
             points::claim_points,
             drops::drops_inventory,

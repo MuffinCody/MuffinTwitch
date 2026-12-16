@@ -91,6 +91,7 @@ export function TvPlayer({ stream: initial, list, setAnyKey }: Props) {
         setLevels(l);
         setLevel(cur);
       },
+      cancelled: () => cancelled,
     })
       .then((h) => {
         if (cancelled) h.destroy();
