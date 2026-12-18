@@ -1,5 +1,6 @@
 mod app_login;
 mod arch_update;
+mod chat_commands;
 mod chatters;
 mod auth;
 mod drops;
@@ -265,6 +266,7 @@ pub fn run() {
             app_login::app_login_poll,
             app_login::app_logout,
             app_login::send_whisper,
+            chat_commands::chat_command,
             share::chat_notifications,
             share::share_resub,
             share::share_milestone,

@@ -55,15 +55,59 @@ export function UserCard({ target, canChat, onMention, onOpenChannel, onClose }:
     };
   }, [target.login]);
 
-  // Im Fenster halten
+  const clamp = (left: number, top: number) => {
+    const r = ref.current?.getBoundingClientRect();
+    const w = r?.width ?? 320;
+    const h = r?.height ?? 200;
+    return {
+      left: Math.max(8, Math.min(left, window.innerWidth - w - 8)),
+      top: Math.max(8, Math.min(top, window.innerHeight - h - 8)),
+    };
+  };
+
+  // Neben der Klickposition öffnen, im Fenster halten
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    const left = Math.max(8, Math.min(target.x - r.width + 40, window.innerWidth - r.width - 8));
-    const top = Math.max(56, Math.min(target.y + 12, window.innerHeight - r.height - 8));
-    setPos({ left, top });
-  }, [target.x, target.y]);
+    setPos(clamp(target.x - r.width + 40, Math.max(56, target.y + 12)));
+  }, [target.x, target.y]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Wächst die Karte (Flüstern-Tab, geladene Nachrichten), wieder ganz ins Fenster holen
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => setPos((p) => {
+      const c = clamp(p.left, p.top);
+      return c.left === p.left && c.top === p.top ? p : c;
+    });
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    window.addEventListener("resize", fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Verschieben am Kopf der Karte (nicht an Knöpfen) */
+  const startDrag = (e: React.MouseEvent) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button, a, input, textarea")) return;
+    e.preventDefault();
+    const dx = e.clientX - pos.left;
+    const dy = e.clientY - pos.top;
+    const move = (ev: MouseEvent) => {
+      setPos(clamp(ev.clientX - dx, ev.clientY - dy));
+    };
+    const up = () => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+      document.body.classList.remove("dragging");
+    };
+    document.body.classList.add("dragging");
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+  };
 
   useEffect(() => {
     const down = (e: MouseEvent) => {
@@ -109,7 +153,7 @@ export function UserCard({ target, canChat, onMention, onOpenChannel, onClose }:
 
   return (
     <div className="user-card" ref={ref} style={pos}>
-      <div className="user-card-head">
+      <div className="user-card-head" onMouseDown={startDrag} title={tr("Zum Verschieben ziehen")}>
         {user?.profile_image_url ? (
           <img className="user-card-avatar" src={user.profile_image_url} alt="" />
         ) : (

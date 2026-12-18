@@ -8,6 +8,7 @@ import { useSettings } from "../lib/settings";
 import { usePoints, formatPoints } from "../lib/points";
 import { PointsMenu, pointsIcon } from "./PointsMenu";
 import { ChatLine } from "./ChatLine";
+import { runCommand, suggestCommands } from "../lib/commands";
 import { EmotePreview } from "./EmotePreview";
 import { EmotePicker, rememberEmote } from "./EmotePicker";
 import { Icon } from "./Icon";
@@ -183,7 +184,27 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
     setCard({ login: m.login, displayName: m.displayName ?? m.login, userId: m.userId, color: m.color, channel: m.channel, x, y });
   }, []);
 
+  // Vorschläge beim Tippen von "/" (nur solange noch kein Leerzeichen getippt wurde)
+  const cmdSuggestions = input.startsWith("/") ? suggestCommands(input) : [];
+  const [cmdIdx, setCmdIdx] = useState(0);
+  const pickCommand = (name: string) => {
+    setInput(`/${name} `);
+    setCmdIdx(0);
+    inputRef.current?.focus();
+  };
+
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (cmdSuggestions.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      const n = cmdSuggestions.length;
+      setCmdIdx((i) => (i + (e.key === "ArrowDown" ? 1 : -1) + n) % n);
+      return;
+    }
+    if (cmdSuggestions.length && e.key === "Tab") {
+      e.preventDefault();
+      pickCommand(cmdSuggestions[Math.min(cmdIdx, cmdSuggestions.length - 1)].name);
+      return;
+    }
     if (e.key === "Tab") {
       e.preventDefault();
       const el = e.currentTarget;
@@ -222,6 +243,25 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
       e.stopPropagation();
       setReplyTo(null);
       return;
+    }
+    if (e.key === "Enter" && target && input.trim().startsWith("/")) {
+      // Unvollständig getippter Befehl ohne Leerzeichen ("/ti") → Vorschlag übernehmen
+      const exact = cmdSuggestions.some((c) => `/${c.name}` === input.trim());
+      if (cmdSuggestions.length && !exact) {
+        e.preventDefault();
+        pickCommand(cmdSuggestions[Math.min(cmdIdx, cmdSuggestions.length - 1)].name);
+        return;
+      }
+      const res = runCommand(target, input);
+      if (res.handled) {
+        setInput("");
+        setReplyTo(null);
+        if (res.openUser) {
+          const r = inputRef.current?.getBoundingClientRect();
+          setCard({ login: res.openUser, displayName: res.openUser, channel: target, x: r?.left ?? 100, y: (r?.top ?? 400) - 10 });
+        }
+        return;
+      }
     }
     if (e.key === "Enter") {
       const reply = replyTo && replyTo.channel === target ? replyTo : undefined;
@@ -365,6 +405,26 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
         </div>
       )}
 
+      {loggedIn && cmdSuggestions.length > 0 && (
+        <div className="cmd-suggest">
+          {cmdSuggestions.map((c, i) => (
+            <button
+              key={c.name}
+              className={i === Math.min(cmdIdx, cmdSuggestions.length - 1) ? "active" : ""}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pickCommand(c.name);
+              }}
+            >
+              <b>/{c.name}</b>
+              {c.args && <span className="cmd-args">{c.args}</span>}
+              <small>{t(c.desc)}</small>
+              {c.group !== "user" && <em>{c.group === "mod" ? "Mod" : t("Streamer")}</em>}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="chat-input">
         {loggedIn ? (
           <>
@@ -382,6 +442,7 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
                 disabled={!target || !irc.canSend}
                 onChange={(e) => {
                   completion.current = null;
+                  setCmdIdx(0);
                   setInput(e.target.value);
                 }}
                 onKeyDown={onKey}

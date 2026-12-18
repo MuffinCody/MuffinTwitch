@@ -14,7 +14,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::State;
 
-const SCOPES: &str = "user:manage:whispers user:read:follows user:read:emotes moderator:read:chatters";
+/// Rechte der eigenen App. Ab "user:manage:chat_color" für die Chat-Befehle (chat_commands.rs);
+/// ältere Verbindungen haben sie nicht → Befehl meldet „neu verbinden“.
+const SCOPES: &str = "user:manage:whispers user:read:follows user:read:emotes moderator:read:chatters \
+user:manage:chat_color user:manage:blocked_users moderator:manage:banned_users moderator:manage:chat_messages \
+moderator:manage:chat_settings moderator:manage:announcements moderator:manage:shoutouts moderator:manage:warnings \
+moderator:manage:shield_mode channel:manage:raids channel:manage:vips channel:manage:moderators channel:manage:broadcast";
 
 #[derive(Serialize, Deserialize)]
 pub struct DeviceCode {
@@ -199,15 +204,24 @@ pub(crate) async fn helix(
         }
         let res = req.send().await.map_err(|e| e.to_string())?;
         let status = res.status();
-        if status.as_u16() == 401 && attempt == 0 {
-            let mut auth = state.auth.lock().await;
-            if refresh(&state.http, &mut auth).await {
-                auth.save(&state.auth_path);
-                continue;
+        if status.as_u16() == 401 {
+            let b: Value = res.json().await.unwrap_or_default();
+            let msg = b["message"].as_str().unwrap_or("").to_string();
+            // Fehlende Berechtigung ist kein abgelaufener Login: nicht abmelden, sondern Hinweis geben
+            if msg.to_lowercase().contains("scope") {
+                return Err("Der eigenen Twitch-App fehlt dafür eine Berechtigung – bitte unter Einstellungen → Konto neu verbinden.".into());
             }
-            auth.clear_app();
-            auth.save(&state.auth_path);
-            return Err("Eigene App: Sitzung abgelaufen – bitte neu verbinden".into());
+            if attempt == 0 {
+                let mut auth = state.auth.lock().await;
+                if refresh(&state.http, &mut auth).await {
+                    auth.save(&state.auth_path);
+                    continue;
+                }
+                auth.clear_app();
+                auth.save(&state.auth_path);
+                return Err("Eigene App: Sitzung abgelaufen – bitte neu verbinden".into());
+            }
+            return Err(format!("Twitch-API 401{}", if msg.is_empty() { String::new() } else { format!(": {msg}") }));
         }
         if status.as_u16() == 204 {
             return Ok(Value::Null);
