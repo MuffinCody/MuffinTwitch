@@ -240,4 +240,9 @@ export const playerChat: Record<string, string> = {
   "Fehlt: Benutzername": "Missing: user name",
   "Kanal noch nicht verbunden – kurz warten und erneut versuchen": "Channel not connected yet – wait a moment and try again",
   "Zum Verschieben ziehen": "Drag to move",
+  "Befehle": "Commands",
+  "Im Chat „/“ tippen zeigt Vorschläge. Außer /me laufen alle Befehle über die eigene Twitch-App (Konto → Erweitert); Mod- und Streamer-Befehle nur mit den passenden Rechten im Kanal.": "Type “/” in chat for suggestions. Except /me, all commands use your own Twitch app (Account → Advanced); mod and broadcaster commands need the matching rights in the channel.",
+  "Für alle": "Everyone",
+  "Streamer (eigener Kanal)": "Broadcaster (own channel)",
+  "Alle Befehle anzeigen ({n})": "Show all commands ({n})",
 };

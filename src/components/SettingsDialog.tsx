@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { api, type AuthInfo, type DeviceCode } from "../lib/api";
 import { checkForUpdates, installUpdate, useUpdate } from "../lib/updates";
+import { COMMANDS } from "../lib/commands";
 import { CHAT_FONTS, useSettings, updateSettings } from "../lib/settings";
 import { playMentionSound } from "../lib/sound";
 import { LANGUAGES, useT, type Lang } from "../lib/i18n";
@@ -602,6 +603,31 @@ export function SettingsDialog({ auth, initialTab, onClose, onAuthChanged }: Pro
                 checked={s.loadUserLogs}
                 onChange={(v) => updateSettings({ loadUserLogs: v })}
               />
+            </section>
+
+            <section>
+              <h3>{t("Befehle")}</h3>
+              <p className="muted small">
+                {t("Im Chat „/“ tippen zeigt Vorschläge. Außer /me laufen alle Befehle über die eigene Twitch-App (Konto → Erweitert); Mod- und Streamer-Befehle nur mit den passenden Rechten im Kanal.")}
+              </p>
+              <details className="cmd-details">
+              <summary>{t("Alle Befehle anzeigen ({n})", { n: COMMANDS.length })}</summary>
+              {(["user", "mod", "broadcaster"] as const).map((g) => (
+                <div key={g} className="cmd-list">
+                  <h4>{g === "user" ? t("Für alle") : g === "mod" ? t("Moderatoren") : t("Streamer (eigener Kanal)")}</h4>
+                  {COMMANDS.filter((c) => c.group === g).map((c) => (
+                    <div key={c.name} className="cmd-row">
+                      <code>
+                        /{c.name}
+                        {c.aliases?.length ? ` · /${c.aliases.join(" · /")}` : ""}
+                        {c.args && <span className="cmd-args"> {c.args}</span>}
+                      </code>
+                      <span>{t(c.desc)}</span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+              </details>
             </section>
           </>
         )}
