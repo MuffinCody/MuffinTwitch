@@ -10,7 +10,10 @@ export type PlayerAction =
   | "volumeDown"
   | "live"
   | "reload"
-  | "nextStream";
+  | "nextStream"
+  | "back"
+  | "forward"
+  | "clip";
 
 /** Reihenfolge + Beschriftung (deutscher Text = Übersetzungs-Schlüssel) */
 export const SHORTCUT_ACTIONS: { id: PlayerAction; label: string }[] = [
@@ -23,6 +26,9 @@ export const SHORTCUT_ACTIONS: { id: PlayerAction; label: string }[] = [
   { id: "live", label: "Zur Live-Kante springen" },
   { id: "reload", label: "Stream neu laden" },
   { id: "nextStream", label: "Multiview: Ton zum nächsten Stream" },
+  { id: "back", label: "10 Sekunden zurückspulen" },
+  { id: "forward", label: "10 Sekunden vorspulen" },
+  { id: "clip", label: "Clip erstellen" },
 ];
 
 export const DEFAULT_SHORTCUTS: Record<PlayerAction, string> = {
@@ -35,6 +41,9 @@ export const DEFAULT_SHORTCUTS: Record<PlayerAction, string> = {
   live: "L",
   reload: "R",
   nextStream: "N",
+  back: "ArrowLeft",
+  forward: "ArrowRight",
+  clip: "X",
 };
 
 /** Taste eines Tastatur-Ereignisses als speicherbarer Name ("M", "Space", "ArrowUp", "F5" …) */

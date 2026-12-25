@@ -22,6 +22,7 @@ export const COMMANDS: ChatCommand[] = [
   { name: "w", aliases: ["whisper"], args: "<Name> <Nachricht>", desc: "Flüstern", group: "user" },
   { name: "user", args: "<Name>", desc: "Benutzerkarte öffnen", group: "user" },
   { name: "color", args: "<Farbe>", desc: "Namensfarbe ändern (Name oder #RRGGBB mit Turbo/Prime)", group: "user" },
+  { name: "clip", args: "[Titel]", desc: "Clip der letzten 30 Sekunden erstellen", group: "user" },
   { name: "block", args: "<Name>", desc: "Benutzer blockieren", group: "user" },
   { name: "unblock", args: "<Name>", desc: "Blockierung aufheben", group: "user" },
   { name: "timeout", args: "<Name> [Dauer] [Grund]", desc: "Stummschalten (Standard 10 min; z. B. 30, 5m, 1h, 1d)", group: "mod" },

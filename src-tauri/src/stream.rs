@@ -94,3 +94,74 @@ pub async fn get_stream_url(state: State<'_, AppState>, login: String) -> Result
 
     Ok(url.to_string())
 }
+
+#[derive(serde::Serialize)]
+pub struct LiveVod {
+    /// Master-Playlist des VODs, das Twitch während des Streams aufzeichnet
+    url: String,
+    /// bisherige Länge in Sekunden
+    length: u64,
+}
+
+/// VOD des laufenden Streams (zum Zurückspulen bis zum Streamstart).
+/// Fehler, wenn der Kanal keine VODs speichert.
+#[tauri::command]
+pub async fn get_live_vod(state: State<'_, AppState>, login: String) -> Result<LiveVod, String> {
+    let login = login.trim().to_lowercase();
+    if !is_valid_login(&login) {
+        return Err("Ungültiger Kanalname".into());
+    }
+    let (web_token, token_client) = {
+        let auth = state.auth.lock().await;
+        (auth.web_token.clone(), auth.token_client_id())
+    };
+    let gql = |body: Value, auth: Option<String>| {
+        let client_id = if auth.is_some() { token_client.clone() } else { WEB_CLIENT_ID.to_string() };
+        let mut req = state.http.post(GQL_URL).header("Client-ID", client_id).json(&body);
+        if let Some(t) = auth {
+            req = req.header("Authorization", format!("OAuth {t}"));
+        }
+        async move {
+            req.send()
+                .await
+                .map_err(|e| format!("Netzwerkfehler: {e}"))?
+                .json::<Value>()
+                .await
+                .map_err(|e| format!("Ungültige Antwort: {e}"))
+        }
+    };
+
+    // Login ist geprüft (nur a-z, 0-9, _), darf also in die Abfrage
+    let q = json!({ "query": format!("query {{ user(login: \"{login}\") {{ stream {{ archiveVideo {{ id lengthSeconds }} }} }} }}") });
+    let res = gql(q, None).await?;
+    let video = &res["data"]["user"]["stream"]["archiveVideo"];
+    let Some(id) = video["id"].as_str().filter(|i| i.chars().all(|c| c.is_ascii_digit())) else {
+        return Err("Dieser Kanal speichert keine VODs – Zurückspulen geht hier nur über den lokalen Puffer".into());
+    };
+    let length = video["lengthSeconds"].as_u64().unwrap_or(0);
+
+    // Mit Web-Login: Abo-VODs (nur für Abonnenten) werden freigegeben
+    let body = json!({
+        "operationName": "PlaybackAccessToken_Template",
+        "query": PLAYBACK_QUERY,
+        "variables": { "isLive": false, "login": "", "isVod": true, "vodID": id, "playerType": "site" }
+    });
+    let mut res = gql(body.clone(), web_token.clone()).await?;
+    if web_token.is_some() && res["data"]["videoPlaybackAccessToken"]["value"].is_null() {
+        res = gql(body, None).await?;
+    }
+    let token = &res["data"]["videoPlaybackAccessToken"];
+    let (Some(value), Some(sig)) = (token["value"].as_str(), token["signature"].as_str()) else {
+        return Err("VOD nicht verfügbar".into());
+    };
+    let mut url = url::Url::parse(&format!("https://usher.ttvnw.net/vod/{id}.m3u8")).map_err(|e| e.to_string())?;
+    url.query_pairs_mut()
+        .append_pair("allow_source", "true")
+        .append_pair("allow_audio_only", "true")
+        .append_pair("player_backend", "mediaplayer")
+        .append_pair("playlist_include_framerate", "true")
+        .append_pair("supported_codecs", "avc1")
+        .append_pair("sig", sig)
+        .append_pair("token", value);
+    Ok(LiveVod { url: url.to_string(), length })
+}

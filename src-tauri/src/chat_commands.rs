@@ -60,6 +60,47 @@ fn duration(s: &str) -> Result<u64, String> {
     }
 }
 
+#[derive(serde::Serialize)]
+pub struct Clip {
+    id: String,
+    edit_url: String,
+}
+
+/// Clip der letzten Sekunden eines Live-Kanals erstellen (Recht „clips:edit“ der eigenen App).
+/// Twitch veröffentlicht ihn sofort – Titel und Länge (5–60 s) darum gleich mitgeben.
+async fn make_clip(state: &State<'_, AppState>, channel_id: &str, title: Option<String>, duration: Option<f64>) -> Result<Clip, String> {
+    let mut q = vec![("broadcaster_id", channel_id.to_string())];
+    if let Some(t) = title.map(|t| t.trim().chars().take(100).collect::<String>()).filter(|t| !t.is_empty()) {
+        q.push(("title", t));
+    }
+    if let Some(d) = duration.filter(|d| d.is_finite()) {
+        q.push(("duration", format!("{:.1}", d.clamp(5.0, 60.0))));
+    }
+    let v = helix(state, Method::POST, "clips", &q, None).await?;
+    let d = &v["data"][0];
+    match (d["id"].as_str(), d["edit_url"].as_str()) {
+        (Some(id), Some(url)) => Ok(Clip { id: id.into(), edit_url: url.into() }),
+        _ => Err("Twitch hat keinen Clip erstellt (ist der Kanal live und sind Clips erlaubt?)".into()),
+    }
+}
+
+/// Clip erstellen (Knopf im Player, Tastenkürzel)
+#[tauri::command]
+pub async fn create_clip(
+    state: State<'_, AppState>,
+    channel_id: String,
+    title: Option<String>,
+    duration: Option<f64>,
+) -> Result<Clip, String> {
+    app_user_id(&state)
+        .await
+        .ok_or("Clips brauchen die eigene Twitch-App (Einstellungen → Konto → Erweitert).")?;
+    if !is_id(&channel_id) {
+        return Err("Kanal unbekannt".into());
+    }
+    make_clip(&state, &channel_id, title, duration).await
+}
+
 /// Chat-Einstellungen (Slow-Mode, Follower-Modus …) ändern
 async fn set_chat(state: &State<'_, AppState>, q: Vec<(&str, String)>, body: Value) -> Result<Value, String> {
     helix(state, Method::PATCH, "chat/settings", &q, Some(body)).await
@@ -219,6 +260,11 @@ pub async fn chat_command(
             let desc: String = rest(&args, 0).chars().take(140).collect();
             helix(&state, Method::POST, "streams/markers", &[], Some(json!({ "user_id": ch, "description": desc }))).await?;
             Ok("Stream-Marker gesetzt".into())
+        }
+        "clip" => {
+            // /clip [Titel]
+            let c = make_clip(&state, &ch, Some(rest(&args, 0)), None).await?;
+            Ok(format!("Clip erstellt: https://clips.twitch.tv/{}", c.id))
         }
         _ => Err(format!("Unbekannter Befehl /{command} – /help zeigt alle")),
     }

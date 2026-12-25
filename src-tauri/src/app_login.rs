@@ -19,7 +19,8 @@ use tauri::State;
 const SCOPES: &str = "user:manage:whispers user:read:follows user:read:emotes moderator:read:chatters \
 user:manage:chat_color user:manage:blocked_users moderator:manage:banned_users moderator:manage:chat_messages \
 moderator:manage:chat_settings moderator:manage:announcements moderator:manage:shoutouts moderator:manage:warnings \
-moderator:manage:shield_mode channel:manage:raids channel:manage:vips channel:manage:moderators channel:manage:broadcast";
+moderator:manage:shield_mode channel:manage:raids channel:manage:vips channel:manage:moderators channel:manage:broadcast \
+clips:edit";
 
 #[derive(Serialize, Deserialize)]
 pub struct DeviceCode {

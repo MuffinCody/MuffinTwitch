@@ -656,6 +656,65 @@ export function SettingsDialog({ auth, initialTab, onClose, onAuthChanged }: Pro
             </p>
           </section>
           <section>
+            <h3>{t("Zurückspulen")}</h3>
+            <Check
+              label={t("Zurückspulen in Live-Streams")}
+              hint={t("Zeitleiste im Player, ← / → spult 10 Sekunden")}
+              checked={s.rewindEnabled}
+              onChange={(v) => updateSettings({ rewindEnabled: v })}
+            />
+            {s.rewindEnabled && (
+            <>
+            <label className="row">
+              <span className="row-label">{t("Zurückspulen über")}</span>
+              <select value={s.rewindMode} onChange={(e) => updateSettings({ rewindMode: e.target.value as "buffer" | "vod" })}>
+                <option value="buffer">{t("Lokaler Puffer")}</option>
+                <option value="vod">{t("Laufendes VOD (bis Streamstart)")}</option>
+              </select>
+            </label>
+            {s.rewindMode === "buffer" ? (
+              <>
+                <label className="row">
+                  <span className="row-label">{t("Länge des Puffers")}</span>
+                  <select value={s.rewindMinutes} onChange={(e) => updateSettings({ rewindMinutes: Number(e.target.value) })}>
+                    {[1, 2, 3, 5, 10, 15, 30].map((m) => (
+                      <option key={m} value={m}>
+                        {t("{n} min", { n: m })}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="row">
+                  <span className="row-label">{t("Höchstens Arbeitsspeicher")}</span>
+                  <select value={s.rewindMaxMB} onChange={(e) => updateSettings({ rewindMaxMB: Number(e.target.value) })}>
+                    {[100, 200, 300, 500, 1000, 2000].map((mb) => (
+                      <option key={mb} value={mb}>
+                        {mb >= 1000 ? `${mb / 1000} GB` : `${mb} MB`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="muted small">
+                  {t("Ungefährer Bedarf: Source ≈ 60 MB pro Minute, 720p ≈ 25 MB. Es gilt das Kleinere aus Zeit und Speicher – mit {mb} MB reicht es bei Source für etwa {src} min, bei 720p für etwa {hd} min.", {
+                    mb: s.rewindMaxMB,
+                    src: Math.min(s.rewindMinutes, Math.round((s.rewindMaxMB / 60) * 10) / 10),
+                    hd: Math.min(s.rewindMinutes, Math.round((s.rewindMaxMB / 25) * 10) / 10),
+                  })}
+                </p>
+                <p className="muted small">
+                  {t("Geht in jedem Kanal, aber nur zurück bis zum Öffnen des Streams. Im Multiview gilt ein Viertel von Zeit und Speicher pro Stream.")}
+                </p>
+              </>
+            ) : (
+              <p className="muted small">
+                {t("Wechselt beim Zurückspulen auf das VOD, das Twitch während des Streams aufzeichnet – bis zum Streamstart. Nur in Kanälen mit gespeicherten VODs; Abo-VODs nur mit Abo. „LIVE“ kehrt zum Stream zurück.")}
+              </p>
+            )}
+            <p className="muted small">{t("Bedienung: Zeitleiste unten im Player, ← / → spult 10 Sekunden, L springt zurück zu live.")}</p>
+            </>
+            )}
+          </section>
+          <section>
             <h3>{t("Tastenkürzel")}</h3>
             <ShortcutEditor />
           </section>

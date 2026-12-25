@@ -623,3 +623,40 @@ button.brand:hover { background: var(--bg-4) !important; }
 .cmd-row .cmd-args { color: var(--muted); }
 .cmd-details summary { cursor: pointer; padding: 6px 0; color: var(--accent-2); font-size: 13px; user-select: none; }
 .cmd-details summary:hover { color: var(--text); }
+
+/* Zurückspulen: Zeitleiste in der Player-Leiste zwischen LIVE und den Knöpfen rechts, links/rechts die Zeiten (PlayerTile, rewind.ts).
+   "input.seekbar" schlägt die allgemeine Regel für Schieberegler unten im Player (90 px breit). */
+.seek-row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; margin: 0 14px; }
+.seek-time { font-size: 12px; color: #fff; opacity: 0.9; font-variant-numeric: tabular-nums; min-width: 42px; text-shadow: 0 0 3px rgba(0,0,0,0.8); }
+.seek-time:last-child { text-align: right; }
+.tile-bottom input.seekbar {
+  flex: 1; width: auto; min-width: 0; margin: 0;
+  -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px; cursor: pointer;
+  background: linear-gradient(to right, #fff var(--pos, 100%), rgba(255,255,255,0.3) var(--pos, 100%));
+  transition: height 0.1s;
+}
+.tile-bottom input.seekbar:hover { height: 8px; }
+.tile-bottom input.seekbar::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 0;
+  box-shadow: 0 0 4px rgba(0,0,0,0.6);
+}
+.behind-label { font-size: 12px; color: #fff; opacity: 0.85; margin-left: 4px; font-variant-numeric: tabular-nums; }
+
+/* Clip-Dialog im Player */
+.clip-dialog {
+  position: absolute; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(360px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 10px; padding: 12px 14px;
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+}
+.clip-head { display: flex; align-items: center; gap: 8px; }
+.clip-head b { flex: 1; }
+.clip-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.clip-field input[type="text"], .clip-field input:not([type]) { width: 100%; }
+.clip-field input[type="range"] { width: 100%; accent-color: var(--accent); }
+.clip-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.clip-url { font-size: 12px; overflow-wrap: anywhere; color: var(--accent-2); }
+.clip-error { color: #ff6b6b; font-size: 13px; margin: 0; }
+.clip-preview { position: relative; border-radius: 6px; overflow: hidden; background: #000; aspect-ratio: 16 / 9; }
+.clip-preview img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.clip-preview-time { position: absolute; right: 6px; bottom: 8px; font-size: 11px; background: rgba(0,0,0,0.6); padding: 1px 5px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+.clip-preview-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); }

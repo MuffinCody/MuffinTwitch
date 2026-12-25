@@ -1,6 +1,7 @@
 import Hls, { type HlsConfig, type Level } from "hls.js";
 import { api, proxify } from "./api";
 import { attachLiveCatchUp, liveConfig } from "./livePlayback";
+import { BufferRewind, rewindBufferConfig, type Seekable } from "./rewind";
 
 /** hls.js-Loader, der jede Anfrage über den Rust-Proxy schickt. */
 const BaseLoader = Hls.DefaultConfig.loader as any;
@@ -36,6 +37,8 @@ export interface PlayerHandle {
   setQuality(index: number): void;
   levels(): QualityOption[];
   currentLevel(): number;
+  /** Zurückspulen im lokalen Puffer (fehlt, wenn ausgeschaltet) */
+  rewind?: Seekable;
 }
 
 interface Options {
@@ -47,6 +50,10 @@ interface Options {
   onAutoplayMuted?(): void;
   /** Wurde der Player inzwischen nicht mehr gebraucht (Kanalwechsel, Neuladen)? */
   cancelled?(): boolean;
+  /** Sekunden, die zum Zurückspulen im Speicher bleiben (0 = aus) */
+  rewindSeconds?: number;
+  /** … aber höchstens so viele Bytes (es gilt das Kleinere) */
+  rewindMaxBytes?: number;
 }
 
 export async function createPlayer(
@@ -82,17 +89,22 @@ export async function createPlayer(
     // Kein Aufholen per Tempo: WebKitGTK (GStreamer) baut bei jeder Tempoänderung die Wiedergabe
     // neu auf – kurz schwarzes Bild, Ton springt wieder an. Zu weit hinten → Sprung (liveMaxLatencyDuration).
     maxLiveSyncPlaybackRate: 1,
+    // Start auf einem Segmentanfang (Schlüsselbild) – sonst kurz grünes Bild unter WebKitGTK
+    startOnSegmentBoundary: true,
     capLevelToPlayerSize: !opts.preferSource,
     startLevel: -1,
     manifestLoadingMaxRetry: 1,
     levelLoadingMaxRetry: 4,
     fragLoadingMaxRetry: 6,
     // Niedrige Latenz auf dem Desktop: angekündigte Segmente Stück für Stück laden (livePlayback.ts)
-    ...(streamBase ? liveConfig({ base: streamBase, behind: 2, maxBehind: 7, hls: () => hls }) : {}),
+    ...(streamBase ? liveConfig({ base: streamBase, behind: 2, maxBehind: 7, hls: () => hls, rewound: () => !!rewind?.rewound }) : {}),
+    // Zurückspulen: die letzten Minuten im Speicher behalten (rewind.ts)
+    ...(opts.rewindSeconds ? rewindBufferConfig(opts.rewindSeconds, opts.rewindMaxBytes ?? 300e6) : {}),
   };
 
   const hls = new Hls(config);
-  if (streamBase) attachLiveCatchUp(hls, video);
+  const rewind = opts.rewindSeconds ? new BufferRewind(hls, video, opts.rewindSeconds, opts.rewindMaxBytes ?? 300e6) : undefined;
+  if (streamBase) attachLiveCatchUp(hls, video, () => !!rewind?.rewound);
   let destroyed = false;
   let mediaRecoveries = 0;
 
@@ -164,6 +176,7 @@ export async function createPlayer(
 
   return {
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       const mine = !ownSrc || video.src === ownSrc;
       hls.destroy();
@@ -178,6 +191,7 @@ export async function createPlayer(
     },
     levels,
     currentLevel: () => hls.manualLevel,
+    rewind,
   };
 }
 

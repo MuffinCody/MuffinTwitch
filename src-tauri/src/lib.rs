@@ -267,6 +267,8 @@ pub fn run() {
             app_login::app_logout,
             app_login::send_whisper,
             chat_commands::chat_command,
+            chat_commands::create_clip,
+            stream::get_live_vod,
             share::chat_notifications,
             share::share_resub,
             share::share_milestone,

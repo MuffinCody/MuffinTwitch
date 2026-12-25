@@ -81,6 +81,8 @@ interface LiveOptions {
   /** weiter hinten → zur Live-Kante springen */
   maxBehind: number;
   hls: () => Hls;
+  /** Zurückgespult (rewind.ts) → Abstand zur Kante nicht anfassen */
+  rewound?: () => boolean;
 }
 
 /** hls.js-Einstellungen für niedrige Latenz (ergänzen die normale Konfiguration). */
@@ -101,7 +103,7 @@ export function liveConfig(o: LiveOptions): Partial<HlsConfig> {
       prefetch = p;
       const hls = o.hls();
       hls.config.liveSyncDuration = o.behind + p;
-      hls.config.liveMaxLatencyDuration = o.maxBehind + p;
+      if (!o.rewound?.()) hls.config.liveMaxLatencyDuration = o.maxBehind + p;
     }
     return fixed;
   };
@@ -165,13 +167,33 @@ export function liveConfig(o: LiveOptions): Partial<HlsConfig> {
 }
 
 /**
+ * Sprungziel auf einen Segmentanfang legen. Twitch-Segmente beginnen mit einem Schlüsselbild;
+ * springt man mitten hinein, zeigt WebKitGTK (GStreamer) bis zum nächsten Schlüsselbild ein
+ * grünes Bild. `forward`: lieber den nächsten Anfang nehmen (wenn er noch im Puffer liegt).
+ */
+export function segmentStart(hls: Hls, video: HTMLVideoElement, pos: number, forward: boolean): number {
+  const frags = hls.latestLevelDetails?.fragments;
+  if (!frags?.length) return pos;
+  const b = video.buffered;
+  const end = b.length ? b.end(b.length - 1) : pos;
+  let containing: number | null = null;
+  for (const f of frags) {
+    if (f.start <= pos + 0.05 && pos < f.start + f.duration) containing = f.start;
+    // nächster Anfang, solange danach noch ≥ 1 s Video im Puffer liegt
+    if (forward && f.start >= pos && end - f.start >= 1) return f.start + 0.05;
+  }
+  return containing != null ? containing + 0.05 : pos;
+}
+
+/**
  * Rückstand per einmaligem Sprung aufholen statt per schnellerer Wiedergabe: WebKitGTK (GStreamer)
  * baut bei jeder Tempoänderung die Wiedergabe neu auf (kurz schwarzes Bild, Ton springt an).
  * Ein Sprung kostet dasselbe einmal – darum nur bei spürbarem Rückstand und höchstens alle 20 s.
  */
-export function attachLiveCatchUp(hls: Hls, video: HTMLVideoElement): void {
+export function attachLiveCatchUp(hls: Hls, video: HTMLVideoElement, rewound?: () => boolean): void {
   let last = 0;
   hls.on(Hls.Events.FRAG_BUFFERED, () => {
+    if (rewound?.()) return;
     const lat = hls.latency;
     const target = hls.targetLatency;
     if (lat == null || target == null || video.paused || video.seeking) return;
@@ -182,7 +204,7 @@ export function attachLiveCatchUp(hls: Hls, video: HTMLVideoElement): void {
     // Nach dem Sprung müssen noch ≥ 1 s Video im Puffer liegen
     if (behind > 1 && now - last > 20000 && end - (video.currentTime + behind) >= 1) {
       last = now;
-      video.currentTime += behind;
+      video.currentTime = segmentStart(hls, video, video.currentTime + behind, true);
     }
   });
 }

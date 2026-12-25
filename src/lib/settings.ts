@@ -12,6 +12,14 @@ export interface Settings {
   /** Niedrige Latenz (aggressiveres Aufholen) */
   lowLatency: boolean;
   defaultQuality: "auto" | "source";
+  /** Zurückspulen in Live-Streams an/aus */
+  rewindEnabled: boolean;
+  /** Zurückspulen: im lokalen Puffer oder über das laufende VOD (rewind.ts) */
+  rewindMode: "buffer" | "vod";
+  /** Lokaler Puffer: so viele Minuten bleiben zum Zurückspulen im Speicher */
+  rewindMinutes: number;
+  /** Lokaler Puffer: höchstens so viel Arbeitsspeicher (MB) pro Stream */
+  rewindMaxMB: number;
   favorites: string[];
   volume: number;
   emoteScale: number;
@@ -92,6 +100,10 @@ const DEFAULTS: Settings = {
   audioFocus: true,
   lowLatency: true,
   defaultQuality: "auto",
+  rewindEnabled: true,
+  rewindMode: "buffer",
+  rewindMinutes: 2,
+  rewindMaxMB: 300,
   favorites: [],
   volume: 0.6,
   emoteScale: 1,

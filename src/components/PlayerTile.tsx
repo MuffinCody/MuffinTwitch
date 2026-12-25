@@ -8,6 +8,9 @@ import { playerBus, type PlayerAction } from "../lib/shortcuts";
 import { toggleFollow, useFollow } from "../lib/follows";
 import { SubButton } from "./SubButton";
 import { RaidBanner } from "./RaidBanner";
+import { ClipDialog } from "./ClipDialog";
+import { FrameHistory } from "../lib/frameHistory";
+import { createVodPlayer, formatBehind, type Seekable, type VodPlayer } from "../lib/rewind";
 
 interface Props {
   login: string;
@@ -65,6 +68,9 @@ export function PlayerTile(p: Props) {
   const [volume, setVolume] = useState(settings.volume);
   const [userMuted, setUserMuted] = useState(false);
   const [paused, setPaused] = useState(false);
+  /** Zurückspulen über das laufende VOD: dieser Player ersetzt solange den Live-Player */
+  const vodRef = useRef<VodPlayer | null>(null);
+  const [inVod, setInVod] = useState(false);
 
   // Player erzeugen / neu laden
   useEffect(() => {
@@ -82,6 +88,9 @@ export function PlayerTile(p: Props) {
       },
       onAutoplayMuted: () => !cancelled && setAutoplayBlocked(true),
       cancelled: () => cancelled,
+      // Lokaler Puffer zum Zurückspulen; im Multiview kürzer (Speicher)
+      rewindSeconds: settings.rewindEnabled && settings.rewindMode === "buffer" ? Math.round(settings.rewindMinutes * 60 * (p.multi ? 0.25 : 1)) : 0,
+      rewindMaxBytes: settings.rewindMaxMB * 1e6 * (p.multi ? 0.25 : 1),
     })
       .then((h) => {
         if (cancelled) h.destroy();
@@ -92,9 +101,12 @@ export function PlayerTile(p: Props) {
       cancelled = true;
       handle?.destroy();
       playerRef.current = null;
+      vodRef.current?.destroy();
+      vodRef.current = null;
+      setInVod(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.login, reload, p.authKey]);
+  }, [p.login, reload, p.authKey, settings.rewindEnabled, settings.rewindMode, settings.rewindMinutes, settings.rewindMaxMB]);
 
   // Offline / Fehler → regelmäßig erneut versuchen
   useEffect(() => {
@@ -207,10 +219,105 @@ export function PlayerTile(p: Props) {
     } else setUserMuted((m) => !m);
   };
 
+  // ---------- Zurückspulen (rewind.ts) ----------
+  const seekable = (): Seekable | undefined => vodRef.current ?? playerRef.current?.rewind;
+  /** Sekunden seit Streamstart (Grenze fürs Zurückspulen über das VOD) */
+  const uptime = () => (p.info?.started_at ? Math.max(0, (Date.now() - Date.parse(p.info.started_at)) / 1000) : 0);
+  const [timeline, setTimeline] = useState<{ max: number; behind: number } | null>(null);
+  const updateTimeline = () => {
+    const s = seekable();
+    let r = s?.range() ?? null;
+    // VOD-Modus, noch live: so weit zurück, wie der Stream läuft
+    if (!vodRef.current && settings.rewindEnabled && settings.rewindMode === "vod" && status.kind === "playing") r = { max: uptime(), behind: 0 };
+    setTimeline((old) => (old && r && Math.abs(old.max - r.max) < 1 && Math.abs(old.behind - r.behind) < 0.5 ? old : r));
+  };
+  useEffect(() => {
+    updateTimeline();
+    const tm = window.setInterval(updateTimeline, 500);
+    return () => window.clearInterval(tm);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const vodStarting = useRef(false);
+  /** Während das VOD startet weitergezogen → danach dorthin springen */
+  const pendingBehind = useRef<number | null>(null);
+  /** Auf „so viele Sekunden hinter live“ spulen; 0 = live */
+  const rewindTo = async (behind: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (vodRef.current) {
+      if (behind < 1.5) goLive();
+      else vodRef.current.seekBehind(behind);
+      return;
+    }
+    if (settings.rewindEnabled && settings.rewindMode === "vod" && behind >= 1.5) {
+      if (vodStarting.current) {
+        pendingBehind.current = behind;
+        return;
+      }
+      vodStarting.current = true;
+      try {
+        // Live-Player anhalten, VOD-Player übernimmt das Video-Element
+        playerRef.current?.destroy();
+        playerRef.current = null;
+        vodRef.current = await createVodPlayer(video, p.login, behind, (msg) => {
+          showOsd(t(msg), undefined, 3500);
+          goLive();
+        });
+        setInVod(true);
+        const pend = pendingBehind.current;
+        pendingBehind.current = null;
+        if (pend != null) vodRef.current.seekBehind(pend);
+      } catch (e) {
+        showOsd(t(String(e)), undefined, 4000);
+        setReload((r) => r + 1);
+      } finally {
+        vodStarting.current = false;
+      }
+      return;
+    }
+    seekable()?.seekBehind(behind);
+  };
+  const seekBy = (delta: number) => {
+    if (!settings.rewindEnabled) return;
+    const r = timeline ?? seekable()?.range();
+    if (!r && settings.rewindMode !== "vod") return;
+    const next = Math.max(0, Math.min(r?.max ?? uptime(), (r?.behind ?? 0) - delta));
+    rewindTo(next);
+    showOsd(next < 1.5 ? "LIVE" : `-${formatBehind(next)}`, delta < 0 ? "rewind" : undefined);
+  };
+
   const goLive = () => {
-    const v = videoRef.current;
-    if (v?.buffered.length) v.currentTime = v.buffered.end(v.buffered.length - 1) - 1;
-    v?.play().catch(() => {});
+    if (vodRef.current) {
+      // Zurück vom VOD: Live-Player neu aufbauen
+      vodRef.current.destroy();
+      vodRef.current = null;
+      setInVod(false);
+      setReload((r) => r + 1);
+      return;
+    }
+    const s = seekable();
+    if (s) s.seekBehind(0);
+    else {
+      const v = videoRef.current;
+      if (v?.buffered.length) v.currentTime = v.buffered.end(v.buffered.length - 1) - 1;
+    }
+    videoRef.current?.play().catch(() => {});
+  };
+
+  // ---------- Clips (Titel und Länge im Dialog, ClipDialog.tsx) ----------
+  const [clipOpen, setClipOpen] = useState(false);
+  // Vorschaubilder der letzten Minute für den Clip-Dialog
+  const frames = useRef<FrameHistory | null>(null);
+  useEffect(() => {
+    if (!videoRef.current) return;
+    const h = new FrameHistory(videoRef.current);
+    frames.current = h;
+    h.start();
+    return () => h.stop();
+  }, []);
+  const makeClip = () => {
+    if (!p.channelId) return showOsd(t("Kanal noch nicht geladen"), undefined, 2500);
+    setClipOpen(true);
   };
 
   const changeVolume = (delta: number) => {
@@ -253,11 +360,21 @@ export function PlayerTile(p: Props) {
         setReload((r) => r + 1);
         showOsd(t("Neu laden"), "refresh");
         break;
+      case "back":
+        seekBy(-10);
+        break;
+      case "forward":
+        seekBy(10);
+        break;
+      case "clip":
+        makeClip();
+        break;
     }
   };
   useEffect(() => playerBus.on((login, a) => login === p.login && commandRef.current(a)), [p.login]);
 
   const currentLabel = levels.find((l) => l.index === level)?.label ?? "Auto";
+  const behindLive = !!timeline && timeline.behind >= 1.5;
   const showControls = !idle || menu || paused || status.kind !== "playing";
 
   return (
@@ -311,6 +428,10 @@ export function PlayerTile(p: Props) {
             </>
           )}
         </div>
+      )}
+
+      {clipOpen && p.channelId && (
+        <ClipDialog channelId={p.channelId} defaultTitle={p.info?.title ?? ""} frames={frames.current} onClose={() => setClipOpen(false)} />
       )}
 
       <RaidBanner login={p.login} name={p.info?.user_name ?? p.login} onRaidAlong={p.onRaidAlong} />
@@ -419,9 +540,36 @@ export function PlayerTile(p: Props) {
           />
         </div>
         <button className="live-btn" onClick={goLive} title={t("Zur Live-Kante springen")}>
-          <span className={status.kind === "playing" && !paused ? "live-dot" : "live-dot off"} /> LIVE
+          <span className={status.kind === "playing" && !paused && !behindLive ? "live-dot" : "live-dot off"} /> LIVE
         </button>
-        <div className="spacer" />
+        {inVod && <span className="behind-label">VOD</span>}
+        {timeline && timeline.max > 5 ? (
+          <div className="seek-row">
+          <span className="seek-time">−{formatBehind(timeline.max)}</span>
+          <input
+            className="seekbar"
+            type="range"
+            min={-Math.round(timeline.max)}
+            max={0}
+            step={1}
+            value={-Math.round(timeline.behind)}
+            style={{ ["--pos" as any]: `${100 - (timeline.behind / timeline.max) * 100}%` }}
+            title={behindLive ? `−${formatBehind(timeline.behind)}` : t("Zurückspulen")}
+            onChange={(e) => {
+              const b = -Number(e.target.value);
+              setTimeline({ ...timeline, behind: b });
+              rewindTo(b);
+            }}
+          />
+          <span className="seek-time">{behindLive ? `−${formatBehind(timeline.behind)}` : "LIVE"}</span>
+          </div>
+        ) : (
+          <div className="spacer" />
+        )}
+
+        <button className={`pbtn ${clipOpen ? "on" : ""}`} onClick={makeClip} title={`${t("Clip erstellen")} (${t("Taste")} X)`}>
+          <Icon name="clip" size={20} />
+        </button>
         <div className="quality">
           <button className={`pbtn ${menu ? "on" : ""}`} onClick={() => setMenu((m) => !m)} title={`${t("Qualität")}: ${t(currentLabel)}`}>
             <Icon name="settings" size={20} />
