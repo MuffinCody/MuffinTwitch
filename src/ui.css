@@ -91,7 +91,13 @@
 .chat-input { position: relative; }
 .input-wrap { flex: 1; min-width: 0; display: flex; align-items: center; background: var(--bg-3); border: 1px solid var(--line); border-radius: 6px; }
 .input-wrap:focus-within { border-color: var(--accent); }
-.input-wrap input { flex: 1; min-width: 0; border: 0; background: transparent; }
+.input-wrap textarea {
+  flex: 1; min-width: 0; border: 0; background: transparent; outline: none; resize: none;
+  font: inherit; color: inherit; line-height: 1.35; padding: 5px 8px; max-height: 140px;
+  overflow-y: auto; overflow-wrap: anywhere; user-select: text;
+}
+.input-wrap { align-items: flex-end; }
+.input-wrap .emote-btn { margin-bottom: 2px; }
 .emote-btn { background: transparent; color: var(--muted); padding: 4px 7px; }
 .emote-btn:hover:not(:disabled) { color: var(--text); background: transparent !important; }
 .chat-foot { display: flex; align-items: center; gap: 6px; padding: 0 8px 7px; min-height: 26px; }

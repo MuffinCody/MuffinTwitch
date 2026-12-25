@@ -75,7 +75,7 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
   /** Antwort auf eine Nachricht (Twitch-Antworten) */
   const [replyTo, setReplyTo] = useState<(ReplyTarget & { channel: string }) | null>(null);
   const completion = useRef<{ prefix: string; matches: string[]; idx: number; start: number } | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const bump = () => setRenderVersion((v) => v + 1);
@@ -184,6 +184,16 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
     setCard({ login: m.login, displayName: m.displayName ?? m.login, userId: m.userId, color: m.color, channel: m.channel, x, y });
   }, []);
 
+  // Eingabefeld wächst mit dem Text mit (bis ca. 6 Zeilen, danach scrollt es)
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+    // Die Chatliste wird dadurch kleiner → unten bleiben, wenn man unten war
+    stickToBottom();
+  }, [input, settings.chatWidth]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Vorschläge beim Tippen von "/" (nur solange noch kein Leerzeichen getippt wurde)
   const cmdSuggestions = input.startsWith("/") ? suggestCommands(input) : [];
   const [cmdIdx, setCmdIdx] = useState(0);
@@ -193,7 +203,9 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
     inputRef.current?.focus();
   };
 
-  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    // Twitch-Nachrichten haben keine Zeilenumbrüche: Enter sendet immer (auch mit Umschalt)
+    if (e.key === "Enter") e.preventDefault();
     if (cmdSuggestions.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
       e.preventDefault();
       const n = cmdSuggestions.length;
@@ -436,14 +448,16 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
               </select>
             )}
             <div className="input-wrap">
-              <input
+              <textarea
                 ref={inputRef}
+                rows={1}
                 value={input}
                 disabled={!target || !irc.canSend}
                 onChange={(e) => {
                   completion.current = null;
                   setCmdIdx(0);
-                  setInput(e.target.value);
+                  // Eingefügte Zeilenumbrüche zu Leerzeichen
+                  setInput(e.target.value.replace(/\r?\n/g, " "));
                 }}
                 onKeyDown={onKey}
                 placeholder={
