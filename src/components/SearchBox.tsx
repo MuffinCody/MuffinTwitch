@@ -21,6 +21,7 @@ export function SearchBox({ loggedIn, canAdd, multiMode, onOpen, onGame, normali
   const [query, setQuery] = useState("");
   const [channels, setChannels] = useState<HelixChannelSearch[]>([]);
   const [games, setGames] = useState<HelixGame[]>([]);
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(-1);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -31,14 +32,18 @@ export function SearchBox({ loggedIn, canAdd, multiMode, onOpen, onGame, normali
     if (!loggedIn || q.length < 2 || /twitch\.tv\//i.test(q)) {
       setChannels([]);
       setGames([]);
+      setFailed(false);
       return;
     }
     const id = ++reqId.current;
     const t = window.setTimeout(async () => {
-      const { channels: c, games: g } = await twitchApi
-        .search(q, 7, 4)
-        .catch(() => ({ channels: [] as HelixChannelSearch[], games: [] as HelixGame[] }));
+      let bad = false;
+      const { channels: c, games: g } = await twitchApi.search(q, 7, 4).catch(() => {
+        bad = true;
+        return { channels: [] as HelixChannelSearch[], games: [] as HelixGame[] };
+      });
       if (id !== reqId.current) return;
+      setFailed(bad);
       // Live-Kanäle zuerst
       setChannels([...c].sort((a, b) => Number(b.is_live) - Number(a.is_live)));
       setGames(g);
@@ -131,6 +136,11 @@ export function SearchBox({ loggedIn, canAdd, multiMode, onOpen, onGame, normali
           </button>
         )}
       </div>
+      {open && failed && (
+        <div className="search-results">
+          <div className="search-hint">{t("Twitch beantwortet die Suche gerade nicht. Enter öffnet den Kanal mit genau diesem Namen.")}</div>
+        </div>
+      )}
       {open && items.length > 0 && (
         <div className="search-results">
           {channels.length > 0 && <div className="search-section">{t("Kanäle")}</div>}

@@ -279,4 +279,5 @@ export const playerChat: Record<string, string> = {
   "Wird erstellt …": "Creating …",
   "Erstellen": "Create",
   "Clip der letzten 30 Sekunden erstellen": "Clip the last 30 seconds",
+  "Twitch beantwortet die Suche gerade nicht. Enter öffnet den Kanal mit genau diesem Namen.": "Twitch isn't answering searches right now. Enter opens the channel with exactly this name.",
 };

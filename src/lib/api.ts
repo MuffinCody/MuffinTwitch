@@ -1,4 +1,5 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
+import { searchTwitch } from "./search";
 
 export interface AuthInfo {
   logged_in: boolean;
@@ -211,33 +212,19 @@ export const twitchApi = {
     }
     return out;
   },
-  /** Kanal- und Kategoriesuche in einer Anfrage (wie das Suchfeld auf twitch.tv). */
+  /** Kanal- und Kategoriesuche (search.ts) */
   async search(query: string, channels = 8, categories = 5): Promise<{ channels: HelixChannelSearch[]; games: HelixGame[] }> {
-    const r = await api.gql<{ searchFor: any }>(
-      `query NativSearch($q: String!) { searchFor(userQuery: $q, platform: "web") {
-        channels { edges { item { ... on User { ${USER_FIELDS} stream { id } broadcastSettings { title game { name } } } } } }
-        games { edges { item { ... on Game { id name displayName boxArtURL(width: 52, height: 72) } } } }
-      } }`,
-      { q: query },
-    );
-    const ch: HelixChannelSearch[] = (r.searchFor?.channels?.edges ?? [])
-      .map((e: any) => e.item)
-      .filter((u: any) => u?.login)
-      .slice(0, channels)
-      .map((u: any) => ({
-        id: u.id,
-        broadcaster_login: u.login,
-        display_name: u.displayName ?? u.login,
-        thumbnail_url: u.profileImageURL ?? "",
-        is_live: !!u.stream,
-        game_name: u.broadcastSettings?.game?.name ?? "",
-        title: u.broadcastSettings?.title ?? "",
-      }));
-    const games: HelixGame[] = (r.searchFor?.games?.edges ?? [])
-      .map((e: any) => e.item)
-      .filter((g: any) => g?.id)
-      .slice(0, categories)
-      .map(toGame);
+    const r = await searchTwitch(api.gql, query, channels, categories);
+    const ch: HelixChannelSearch[] = r.users.map((u: any) => ({
+      id: u.id,
+      broadcaster_login: u.login,
+      display_name: u.displayName ?? u.login,
+      thumbnail_url: u.profileImageURL ?? "",
+      is_live: !!u.stream,
+      game_name: u.broadcastSettings?.game?.name ?? "",
+      title: u.broadcastSettings?.title ?? "",
+    }));
+    const games: HelixGame[] = r.games.map(toGame);
     return { channels: ch, games };
   },
   async searchChannels(query: string, first = 8): Promise<HelixChannelSearch[]> {
