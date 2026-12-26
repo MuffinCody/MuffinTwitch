@@ -6,7 +6,7 @@ import { joinChannel, leaveChannel, startChat } from "./lib/chat";
 import { loadGlobalBadges, resetBadges } from "./lib/badges";
 import { setSelfUser } from "./lib/seventv";
 import { points } from "./lib/points";
-import { getSettings, recordWatch, updateSettings, useSettings } from "./lib/settings";
+import { getSettings, recordWatch, switchFavAccount, updateSettings, useSettings } from "./lib/settings";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useT } from "./lib/i18n";
 import { actionForKey, isTyping, keyName, playerBus } from "./lib/shortcuts";
@@ -83,6 +83,8 @@ export default function App() {
       const a = await api.authGet();
       setOwnApp(a.app);
       setAuth(a);
+      // Angemeldet, aber ohne bekannte ID: Favoriten lieber unverändert lassen
+      if (!a.logged_in || a.user_id) switchFavAccount(a.logged_in ? a.user_id : null);
       irc.setCredentials(a.logged_in ? await api.chatCredentials() : null);
       resetBadges();
       resetUserTwitchEmotes();

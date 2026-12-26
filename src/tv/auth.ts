@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { api, type AuthInfo } from "../lib/api";
 import { irc } from "../lib/irc";
+import { switchFavAccount } from "../lib/settings";
 import { loadGlobalBadges, resetBadges } from "../lib/badges";
 import { setSelfUser } from "../lib/seventv";
 import { loadUserTwitchEmotes, resetUserTwitchEmotes } from "../lib/emotes";
@@ -15,6 +16,7 @@ export async function reloadAuth() {
   try {
     const a = await api.authGet();
     auth = a;
+    if (!a.logged_in || a.user_id) switchFavAccount(a.logged_in ? a.user_id : null);
     irc.setCredentials(a.logged_in ? await api.chatCredentials() : null);
     resetBadges();
     resetUserTwitchEmotes();

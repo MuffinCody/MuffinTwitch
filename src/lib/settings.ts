@@ -1,5 +1,11 @@
 import { useSyncExternalStore } from "react";
 
+export interface FavGame {
+  id: string;
+  name: string;
+  box_art_url: string;
+}
+
 export interface Settings {
   /** Sprache der Oberfläche */
   language: "de" | "en";
@@ -20,7 +26,12 @@ export interface Settings {
   rewindMinutes: number;
   /** Lokaler Puffer: höchstens so viel Arbeitsspeicher (MB) pro Stream */
   rewindMaxMB: number;
+  /** Lieblingskanäle des Accounts `favAccount` (mit favGames beim Wechsel ausgetauscht) */
   favorites: string[];
+  /** Zu wem favorites/favGames gerade gehören: Twitch-ID, "" = abgemeldet, null = noch niemand */
+  favAccount: string | null;
+  /** Favoriten der anderen Accounts (Twitch-ID → Listen) */
+  accountFavs: Record<string, { favorites: string[]; favGames: FavGame[] }>;
   volume: number;
   emoteScale: number;
   chatOpen: boolean;
@@ -76,7 +87,7 @@ export interface Settings {
   /** Lokale Zuschau-Statistik pro Kanal (für "Zuletzt gesehen" / "Empfohlen") */
   watchStats: Record<string, { last: number; minutes: number }>;
   /** Lieblingskategorien */
-  favGames: { id: string; name: string; box_art_url: string }[];
+  favGames: FavGame[];
   /** Kategorien in der Seitenleiste: Top oder nur Favoriten */
   categoryFilter: "top" | "fav";
   /** Tastenkürzel für den Player (Aktion → Taste, "" = aus) */
@@ -105,6 +116,8 @@ const DEFAULTS: Settings = {
   rewindMinutes: 2,
   rewindMaxMB: 300,
   favorites: [],
+  favAccount: null,
+  accountFavs: {},
   volume: 0.6,
   emoteScale: 1,
   chatOpen: true,
@@ -154,7 +167,26 @@ export function recordWatch(login: string, minutes = 0) {
   });
 }
 
-export function toggleFavGame(g: { id: string; name: string; box_art_url: string }) {
+/**
+ * Favoriten auf den angemeldeten Account umstellen (null = abgemeldet). Die bisherigen Listen
+ * werden für ihren Account aufgehoben. Favoriten, die noch niemandem gehören (aus Versionen vor
+ * 0.4.15 oder vor der ersten Anmeldung), bekommt der erste Account, der sich anmeldet.
+ */
+export function switchFavAccount(userId: string | null) {
+  const from = current.favAccount;
+  const to = userId ?? "";
+  if (from === to) return;
+  if (from === null) {
+    if (to) updateSettings({ favAccount: to });
+    return;
+  }
+  const accountFavs = { ...current.accountFavs, [from]: { favorites: current.favorites, favGames: current.favGames } };
+  const next = accountFavs[to];
+  delete accountFavs[to];
+  updateSettings({ favAccount: to, accountFavs, favorites: next?.favorites ?? [], favGames: next?.favGames ?? [] });
+}
+
+export function toggleFavGame(g: FavGame) {
   const has = current.favGames.some((x) => x.id === g.id);
   updateSettings({
     favGames: has
