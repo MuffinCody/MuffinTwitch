@@ -2626,7 +2626,7 @@ dependencies = [
 
 [[package]]
 name = "peekaro"
-version = "0.4.16"
+version = "0.5.0"
 dependencies = [
  "base64 0.22.1",
  "getrandom 0.3.4",
