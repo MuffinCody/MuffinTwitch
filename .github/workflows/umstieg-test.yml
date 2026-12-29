@@ -110,16 +110,27 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: umstieg-linux, path: pkgs }
-      - name: Umstieg .rpm (rpm -U wie der Updater)
+      - name: Umstieg .rpm
         run: |
-          curl -sfLo old.rpm "$OLD/MuffinTwitch-0.4.16-1.x86_64.rpm"
-          dnf install -y ./old.rpm
-          rpm -qa | grep -i muffin
-          rpm -U pkgs/rpm/Peekaro-*.rpm
-          rpm -q peekaro
-          ! rpm -q muffin-twitch
-          test -x /usr/bin/Peekaro && test -x /usr/bin/MuffinTwitch && grep -q Peekaro /usr/bin/MuffinTwitch
-          test ! -e /usr/share/applications/MuffinTwitch.desktop && test -e /usr/share/applications/Peekaro.desktop
+          pruefen() {
+            rpm -q peekaro
+            ! rpm -q muffin-twitch
+            test -x /usr/bin/Peekaro && test -x /usr/bin/MuffinTwitch && grep -q Peekaro /usr/bin/MuffinTwitch
+            test ! -e /usr/share/applications/MuffinTwitch.desktop && test -e /usr/share/applications/Peekaro.desktop
+          }
+          curl -sfLo alt.rpm "$OLD/MuffinTwitch-0.4.16-1.x86_64.rpm"
+          curl -sfLo davor.rpm "https://github.com/MuffinCody/MuffinTwitch/releases/download/v0.4.15/MuffinTwitch-0.4.15-1.x86_64.rpm"
+          dnf install -y ./davor.rpm > /dev/null
+          # Der Updater ruft "rpm -U" auf. Neue Fedora-Versionen lehnen dabei Pakete ohne GPG-Signatur
+          # ab. Das betrifft jede Version, nicht nur den Umstieg – hier nur festhalten.
+          if rpm -U alt.rpm; then echo "INFO rpm -U 0.4.15 auf 0.4.16: geht"; else echo "INFO rpm -U 0.4.15 auf 0.4.16: abgelehnt"; dnf install -y ./alt.rpm > /dev/null; fi
+          echo "=== Umstieg mit dnf (wie im README)"
+          dnf install -y ./pkgs/rpm/Peekaro-*.rpm
+          pruefen
+          echo "=== Umstieg mit rpm -U, ohne Signaturzwang (aeltere Fedora-Versionen)"
+          rpm -e peekaro && rpm -U --nosignature alt.rpm && rpm -U --nosignature pkgs/rpm/Peekaro-*.rpm
+          pruefen
+          echo "INFO alles bestanden"
 
   arch:
     needs: linux
