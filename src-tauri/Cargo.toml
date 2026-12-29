@@ -1,6 +1,6 @@
 [package]
 name = "peekaro"
-version = "0.5.1"
+version = "0.5.2"
 description = "Native Twitch Client mit Multiview und 7TV"
 edition = "2021"
 
