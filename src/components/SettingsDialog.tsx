@@ -635,6 +635,12 @@ export function SettingsDialog({ auth, initialTab, onClose, onAuthChanged }: Pro
             <Check label={t("Niedrige Latenz")} hint={t("holt Verzögerung automatisch auf")} checked={s.lowLatency} onChange={(v) => updateSettings({ lowLatency: v })} />
             <Check label={t("Multiview: nur den angeklickten Stream hörbar")} checked={s.audioFocus} onChange={(v) => updateSettings({ audioFocus: v })} />
             <Check
+              label={t("Gemeinsame Streams anzeigen")}
+              hint={t("zeigt, wer per „Stream Together“ zusammen streamt, mit Wechseln und Multiview-Knopf")}
+              checked={s.showTogether}
+              onChange={(v) => updateSettings({ showTogether: v })}
+            />
+            <Check
               label={t("Bei Raids automatisch mitgehen")}
               hint={t("sonst entscheidest du per „Mit raiden“-Knopf im Player")}
               checked={s.autoRaid}

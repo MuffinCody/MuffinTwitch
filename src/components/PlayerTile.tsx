@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPlayer, type PlayerHandle, type PlayerStatus, type QualityOption } from "../lib/player";
-import type { HelixStream, HelixUser } from "../lib/api";
+import type { HelixStream, Partner } from "../lib/api";
 import { useSettings, updateSettings } from "../lib/settings";
 import { Icon } from "./Icon";
 import { t, locale } from "../lib/i18n";
@@ -8,6 +8,7 @@ import { playerBus, type PlayerAction } from "../lib/shortcuts";
 import { toggleFollow, useFollow } from "../lib/follows";
 import { SubButton } from "./SubButton";
 import { RaidBanner } from "./RaidBanner";
+import { TogetherBar, type TogetherActions } from "./TogetherBar";
 import { ClipDialog } from "./ClipDialog";
 import { FrameHistory } from "../lib/frameHistory";
 import { createVodPlayer, formatBehind, type Seekable, type VodPlayer } from "../lib/rewind";
@@ -25,8 +26,8 @@ interface Props {
   fullscreen: boolean;
   onFullscreen(): void;
   /** Stream Together: Partner dieses Streams */
-  together?: HelixUser[];
-  onOpenPartner(login: string): void;
+  together?: Partner[];
+  togetherActions: TogetherActions;
   /** Raid: Stream durch den Ziel-Kanal ersetzen */
   onRaidAlong(to: string): void;
   /** Twitch-ID des Kanals (für Folgen) */
@@ -462,19 +463,8 @@ export function PlayerTile(p: Props) {
           )}
           {p.info?.title && <div className="stream-title">{p.info.title}</div>}
           {p.together && p.together.length > 0 && (
-            <div className="together" onMouseDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-              <span className="together-label">{t("Gemeinsam mit")}</span>
-              {p.together.map((u) => (
-                <button
-                  key={u.id}
-                  className="together-chip"
-                  title={t("{name} zum Multiview hinzufügen", { name: u.display_name })}
-                  onClick={() => p.onOpenPartner(u.login)}
-                >
-                  <img src={u.profile_image_url} alt="" />
-                  {u.display_name}
-                </button>
-              ))}
+            <div onMouseDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+              <TogetherBar partners={p.together} compact={p.togetherActions.open.length > 2} {...p.togetherActions} />
             </div>
           )}
         </div>

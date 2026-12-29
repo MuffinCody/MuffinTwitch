@@ -275,7 +275,7 @@ body.dragging, body.dragging * { cursor: move !important; user-select: none !imp
   border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 13px; white-space: nowrap;
 }
 .multi-btn:hover { color: var(--text); }
-.multi-btn.on { background: rgba(145, 70, 255, 0.18) !important; border-color: var(--accent); color: var(--text); }
+.multi-btn.on { background: rgba(var(--accent-rgb), 0.18) !important; border-color: var(--accent); color: var(--text); }
 .multi-count { font-size: 11px; background: var(--bg-4); border-radius: 8px; padding: 0 6px; color: var(--muted); }
 .multi-btn.on .multi-count { background: var(--accent); color: #fff; }
 @media (max-width: 1100px) { .multi-btn span:not(.multi-count) { display: none; } }
@@ -329,14 +329,23 @@ body.dragging, body.dragging * { cursor: move !important; user-select: none !imp
 /* ---------- Runde 5: Stream Together ---------- */
 .together { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .together-label { font-size: 11px; color: #ddd; text-shadow: 0 1px 2px #000; margin-right: 2px; }
-.together-chip {
-  display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600;
-  background: rgba(0,0,0,0.55); color: #fff; border-radius: 12px; padding: 2px 9px 2px 2px;
+.together-chip { display: inline-flex; align-items: stretch; max-width: 100%; background: rgba(0,0,0,0.55); border-radius: 12px; overflow: hidden; }
+.together-chip button { background: transparent; color: #fff; border: 0; border-radius: 0; font-size: 12px; font-weight: 600; line-height: 20px; }
+.together-chip button:hover:not(:disabled) { background: var(--accent); }
+.together-go { display: inline-flex; align-items: center; gap: 5px; min-width: 0; padding: 2px 9px 2px 2px; }
+.together-go img { width: 20px; height: 20px; border-radius: 50%; flex: none; }
+.together-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.together-add { padding: 0 8px; border-left: 1px solid rgba(255,255,255,0.18) !important; }
+.together-chip.open { box-shadow: inset 0 0 0 1px var(--accent); }
+.together-chip.offline { opacity: 0.55; }
+.together-chip.offline img { filter: grayscale(1); }
+.together-all {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border: 0; border-radius: 12px;
+  font-size: 12px; font-weight: 600; line-height: 20px; background: var(--accent); color: #fff;
 }
-.together-chip:hover { background: var(--accent) !important; }
-.together-chip img { width: 20px; height: 20px; border-radius: 50%; }
-.together-chip.small { font-size: 11px; padding: 1px 7px 1px 1px; background: var(--bg-4); }
-.together-chip.small img { width: 16px; height: 16px; }
+.together-all:hover:not(:disabled) { background: var(--accent-hover); }
+.together.compact .together-name, .together.compact .together-label { display: none; }
+.together.compact .together-go { padding-right: 2px; }
 .together-badge {
   position: absolute; top: 8px; left: 8px; z-index: 1; display: flex; align-items: center;
   background: rgba(0,0,0,0.6); border-radius: 12px; padding: 2px 8px 2px 2px; pointer-events: none;
@@ -345,10 +354,9 @@ body.dragging, body.dragging * { cursor: move !important; user-select: none !imp
 .together-badge img { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #000; margin-right: -5px; }
 .together-badge span { margin-left: 10px; }
 .tile:hover:not(.idle) .together-badge { opacity: 0; }
-.shared-info {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 4px 10px;
-  font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--line); background: rgba(145, 70, 255, 0.08);
-}
+.shared-info { margin: 0; padding: 5px 10px; border-bottom: 1px solid var(--line); background: rgba(var(--accent-rgb), 0.08); }
+.shared-info .together-label { color: var(--muted); text-shadow: none; }
+.shared-info .together-chip { background: var(--bg-4); }
 .source-avatar { width: 16px; height: 16px; border-radius: 50%; vertical-align: -3px; margin-right: 4px; }
 .source-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 5px; vertical-align: 1px; }
 
@@ -401,7 +409,7 @@ button.brand:hover { background: var(--bg-4) !important; }
 .drops-foot { display: flex; justify-content: space-between; padding: 8px 12px; border-top: 1px solid var(--line); }
 .link.warn { color: #f5a623; }
 
-.pm-info { margin: 8px 12px 0; padding: 8px 10px; border-radius: 8px; background: rgba(145, 70, 255, 0.12); border: 1px solid rgba(145, 70, 255, 0.35); font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.pm-info { margin: 8px 12px 0; padding: 8px 10px; border-radius: 8px; background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.35); font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .drops-body .pm-info { margin: 8px 0 0; }
 
 

@@ -101,6 +101,8 @@ export interface Settings {
   restoreChannels: boolean;
   /** beim Start nach Updates suchen */
   autoUpdateCheck: boolean;
+  /** Stream Together: Partner im Player und über dem Chat anzeigen */
+  showTogether: boolean;
   /** Bei Raids automatisch zum Ziel-Kanal wechseln (wie auf twitch.tv) */
   autoRaid: boolean;
 }
@@ -162,6 +164,7 @@ const DEFAULTS: Settings = {
   shortcutsEnabled: true,
   restoreChannels: true,
   autoUpdateCheck: true,
+  showTogether: true,
   autoRaid: false,
 };
 

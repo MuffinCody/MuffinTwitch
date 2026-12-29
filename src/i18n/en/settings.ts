@@ -144,6 +144,8 @@ export const settings: Record<string, string> = {
   "Turbo verwalten": "Manage Turbo",
   "Twitch Turbo abonnieren": "Subscribe to Twitch Turbo",
   // Raids
+  "Gemeinsame Streams anzeigen": "Show joint streams",
+  "zeigt, wer per „Stream Together“ zusammen streamt, mit Wechseln und Multiview-Knopf": "shows who is streaming via “Stream Together”, with switching and a multiview button",
   "Bei Raids automatisch mitgehen": "Automatically follow raids",
   "sonst entscheidest du per „Mit raiden“-Knopf im Player": "otherwise you decide with the “Join raid” button in the player",
   // Zuschauerliste

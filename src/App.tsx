@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import logo from "./assets/logo.svg";
 import { listen } from "@tauri-apps/api/event";
-import { api, twitchApi, setOwnApp, type AuthInfo, type HelixGame, type HelixStream, type HelixUser } from "./lib/api";
+import { api, twitchApi, setOwnApp, type AuthInfo, type HelixGame, type HelixStream, type HelixUser, type Partner } from "./lib/api";
 import { irc } from "./lib/irc";
 import { joinChannel, leaveChannel, startChat } from "./lib/chat";
 import { loadGlobalBadges, resetBadges } from "./lib/badges";
@@ -13,6 +13,8 @@ import { useT } from "./lib/i18n";
 import { actionForKey, isTyping, keyName, playerBus } from "./lib/shortcuts";
 import { setFollowUser } from "./lib/follows";
 import { MultiView, type Layout } from "./components/MultiView";
+import type { TogetherActions } from "./components/TogetherBar";
+import { loadTogether } from "./lib/together";
 import { PlayerTile } from "./components/PlayerTile";
 import { ChatPanel } from "./components/ChatPanel";
 import { Sidebar } from "./components/Sidebar";
@@ -55,10 +57,11 @@ export default function App() {
   const [fullscreen, setFullscreen] = useState<string | null>(null);
   const [multiMode, setMultiMode] = useState(false);
   /** Stream Together: Kanal → Partner */
-  const [together, setTogether] = useState<Record<string, HelixUser[]>>({});
+  const [together, setTogether] = useState<Record<string, Partner[]>>({});
+  /** Kanäle, die sich gerade den Chat mit den Partnern teilen */
+  const [sharedChat, setSharedChat] = useState<Set<string>>(new Set());
   /** Twitch-User-ID → Nutzer (für Herkunft im geteilten Chat) */
   const [roomUsers, setRoomUsers] = useState<Record<string, HelixUser>>({});
-  const roomUsersRef = useRef<Record<string, HelixUser>>({});
   const [browse, setBrowse] = useState<BrowseTarget | null>(null);
   const [followed, setFollowed] = useState<HelixStream[]>([]);
   const [games, setGames] = useState<HelixGame[]>([]);
@@ -222,27 +225,6 @@ export default function App() {
           return next;
         });
       }
-
-      // Stream Together / geteilter Chat für offene Live-Kanäle
-      const live = channels.map((c) => map[c]).filter(Boolean) as HelixStream[];
-      const sessions = await Promise.all(
-        live.map((st) => twitchApi.sharedChatParticipants(st.user_id).catch(() => null)),
-      );
-      const ids = new Set<string>();
-      sessions.forEach((p) => p?.forEach((id) => ids.add(id)));
-      const missing = [...ids].filter((id) => !roomUsersRef.current[id]);
-      const users = missing.length ? await twitchApi.usersById(missing).catch(() => [] as HelixUser[]) : [];
-      const byId = { ...roomUsersRef.current };
-      for (const u of users) byId[u.id] = u;
-      roomUsersRef.current = byId;
-      setRoomUsers(byId);
-      const tog: Record<string, HelixUser[]> = {};
-      live.forEach((st, i) => {
-        const p = sessions[i];
-        if (!p || p.length < 2) return;
-        tog[st.user_login] = p.filter((id) => id !== st.user_id).map((id) => byId[id]).filter(Boolean);
-      });
-      setTogether(tog);
     } catch (e) {
       console.warn("Helix", e);
     }
@@ -255,6 +237,27 @@ export default function App() {
     const t = window.setInterval(() => refreshRef.current(), 60000);
     return () => window.clearInterval(t);
   }, [auth, channels.join(","), settings.favorites.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------- Stream Together: wer streamt mit wem? ----------
+  useEffect(() => {
+    if (!channels.length) return;
+    let stale = false;
+    const load = () =>
+      loadTogether(channels, !!auth?.logged_in)
+        .then((info) => {
+          if (stale) return;
+          setTogether(info.partners);
+          setSharedChat(info.sharedChat);
+          if (info.users.length) setRoomUsers((prev) => ({ ...prev, ...Object.fromEntries(info.users.map((u) => [u.id, u])) }));
+        })
+        .catch((e) => console.warn("Stream Together", e));
+    load();
+    const iv = window.setInterval(load, 60_000);
+    return () => {
+      stale = true;
+      window.clearInterval(iv);
+    };
+  }, [auth?.logged_in, channels.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- Vollbild (eigener Modus statt Browser-Vollbild → kein Ruckeln) ----------
   useEffect(() => {
@@ -395,6 +398,26 @@ export default function App() {
     setActiveChat((c) => (c === from ? to : c));
     setFullscreen((fs) => (fs === from ? to : fs));
   };
+  /** Zu einem Partner wechseln: ist er schon offen, auswählen, sonst den Stream an seiner Stelle ersetzen. */
+  const goToPartner = (from: string, to: string) => {
+    if (!channels.includes(to)) return raidAlong(from, to);
+    setAudio(to);
+    setActiveChat(to);
+    if (layout === "focus") setFocused(to);
+    if (fullscreen) setFullscreen(to);
+  };
+  /** Partner neben die offenen Streams holen (so viele, wie noch passen). */
+  const addPartners = (logins: string[]) => {
+    setChannels((prev) => [...prev, ...logins.filter((l) => !prev.includes(l))].slice(0, MAX_STREAMS));
+    setFullscreen(null);
+  };
+  const togetherActions = (from: string): TogetherActions => ({
+    open: channels,
+    free: MAX_STREAMS - channels.length,
+    onGo: (to) => goToPartner(from, to),
+    onAdd: addPartners,
+  });
+
   const raidAlongRef = useRef(raidAlong);
   raidAlongRef.current = raidAlong;
   useEffect(
@@ -460,9 +483,9 @@ export default function App() {
         info={streamInfo[login]}
         isFavorite={settings.favorites.includes(login)}
         authKey={auth?.logged_in ? `web:${auth.login}` : "anon"}
-        together={together[login]}
+        together={settings.showTogether ? together[login] : undefined}
+        togetherActions={togetherActions(login)}
         channelId={streamInfo[login]?.user_id ?? avatars[login]?.id}
-        onOpenPartner={(l) => openChannel(l, true)}
         onRaidAlong={(to) => raidAlong(login, to)}
         fullscreen={fullscreen === login}
         onFullscreen={() => {
@@ -515,7 +538,9 @@ export default function App() {
       )}
       onOpenSettings={() => openSettings("chat")}
       roomUsers={roomUsers}
-      together={together}
+      together={settings.showTogether ? together : {}}
+      sharedChat={sharedChat}
+      togetherActions={togetherActions}
       onOpenChannel={(l) => openChannel(l, false)}
     />
   );

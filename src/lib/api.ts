@@ -38,6 +38,13 @@ export interface HelixUser {
   profile_image_url: string;
 }
 
+/** Jemand, mit dem ein Kanal gerade gemeinsam streamt */
+export interface Partner extends HelixUser {
+  live: boolean;
+  viewers: number;
+  game: string;
+}
+
 /** Eigene Twitch-App verbunden? (wird beim Laden des Logins gesetzt) */
 let ownApp = false;
 export function setOwnApp(v: boolean) {
@@ -120,6 +127,11 @@ function sizeTemplate(url: string | null | undefined): string {
 
 function previewTemplate(login: string) {
   return `https://static-cdn.jtvnw.net/previews-ttv/live_user_${login}-{width}x{height}.jpg`;
+}
+
+const PARTNER_FIELDS = `${USER_FIELDS} stream { viewersCount game { name } }`;
+function toPartner(u: any): Partner {
+  return { ...toUser(u), live: !!u.stream, viewers: u.stream?.viewersCount ?? 0, game: u.stream?.game?.name ?? "" };
 }
 
 function toUser(u: any): HelixUser {
@@ -233,7 +245,27 @@ export const twitchApi = {
   async searchCategories(query: string, first = 5): Promise<HelixGame[]> {
     return (await twitchApi.search(query, 0, first)).games;
   },
-  /** Geteilter Chat / Stream Together: Teilnehmer (Kanal-IDs) oder null */
+  /** Stream Together: für jeden Kanal die Mitglieder seiner Gruppe (leer = streamt allein) */
+  async collaborations(logins: string[]): Promise<{ id: string; login: string; members: Partner[] }[]> {
+    const out: { id: string; login: string; members: Partner[] }[] = [];
+    for (const part of chunks(logins)) {
+      const r = await api.gql<{ users: any[] }>(
+        `query NativTogether($logins: [String!]) { users(logins: $logins) { id login channel { collaboration { collaborators { status user { ${PARTNER_FIELDS} } } } } } }`,
+        { logins: part },
+      );
+      for (const u of r.users ?? []) {
+        if (!u) continue;
+        const list: any[] = u.channel?.collaboration?.collaborators ?? [];
+        out.push({ id: u.id, login: u.login, members: list.filter((c) => c?.user && c.status === "ACTIVE").map((c) => toPartner(c.user)) });
+      }
+    }
+    return out;
+  },
+  async partnersById(ids: string[]): Promise<Partner[]> {
+    const r = await api.gql<{ users: any[] }>(`query NativPartners($ids: [ID!]) { users(ids: $ids) { ${PARTNER_FIELDS} } }`, { ids });
+    return (r.users ?? []).filter(Boolean).map(toPartner);
+  },
+  /** Geteilter Chat: Teilnehmer (Kanal-IDs) oder null. Braucht den Login. */
   async sharedChatParticipants(broadcasterId: string): Promise<string[] | null> {
     const r = await api.gql<{ user: any }>(
       `query NativSharedChat($id: ID!) { user(id: $id) { sharedChatSession { id participants { channel { id } } } } }`,

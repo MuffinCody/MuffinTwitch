@@ -17,7 +17,8 @@ import { ChatHeader, type ChatChannelInfo } from "./ChatHeader";
 import { ChatterList } from "./ChatterList";
 import { mentionKey } from "../lib/mention";
 import { t } from "../lib/i18n";
-import type { HelixUser } from "../lib/api";
+import type { HelixUser, Partner } from "../lib/api";
+import { TogetherBar, type TogetherActions } from "./TogetherBar";
 
 interface Props {
   channels: string[];
@@ -36,7 +37,9 @@ interface Props {
   /** Twitch-User-ID → Nutzer (Herkunft von Nachrichten im geteilten Chat) */
   roomUsers: Record<string, HelixUser>;
   /** Stream Together: Kanal → Partner */
-  together: Record<string, HelixUser[]>;
+  together: Record<string, Partner[]>;
+  sharedChat: Set<string>;
+  togetherActions(channel: string): TogetherActions;
 }
 
 function PointsBadge({ channel }: { channel: string }) {
@@ -61,7 +64,7 @@ function PointsBadge({ channel }: { channel: string }) {
   );
 }
 
-export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogin, onHide, channelAvatars, channelInfo, onOpenSettings, onOpenChannel, roomUsers, together }: Props) {
+export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogin, onHide, channelAvatars, channelInfo, onOpenSettings, onOpenChannel, roomUsers, together, sharedChat, togetherActions }: Props) {
   const [card, setCard] = useState<UserCardTarget | null>(null);
   const [showUsers, setShowUsers] = useState(false);
   useChatVersion();
@@ -223,15 +226,7 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
       />
 
       {!mixed && target && together[target]?.length > 0 && (
-        <div className="shared-info" title={t("Nachrichten aus den Partnerkanälen erscheinen hier mit deren Profilbild")}>
-          <span>{t("Geteilter Chat mit")}</span>
-          {together[target].map((u) => (
-            <button key={u.id} className="together-chip small" onClick={() => onOpenChannel(u.login)}>
-              <img src={u.profile_image_url} alt="" />
-              {u.display_name}
-            </button>
-          ))}
-        </div>
+        <TogetherBar className="shared-info" partners={together[target]} sharedChat={sharedChat.has(target)} {...togetherActions(target)} />
       )}
 
       <div className="chat-list-wrap">
