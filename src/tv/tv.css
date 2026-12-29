@@ -83,7 +83,7 @@ body {
   color: #adadb8;
 }
 .tv-rail-btn.active {
-  color: #bf94ff;
+  color: #8fb5ff;
 }
 .tv-rail-btn svg {
   width: 1.4rem;
@@ -545,7 +545,7 @@ body {
   font-size: 0.6rem;
 }
 .tv-card.current {
-  outline: 0.18rem solid #9147ff;
+  outline: 0.18rem solid #1f6bff;
   outline-offset: -0.18rem;
 }
 .tv-chat.size-s .tv-chat-list {
@@ -574,7 +574,7 @@ body {
   text-align: left;
 }
 .tv-setting-value {
-  color: #bf94ff;
+  color: #8fb5ff;
   font-weight: 600;
 }
 .tv-settings-foot {
@@ -669,7 +669,7 @@ body {
   font-size: 0.95rem;
 }
 .tv-login-steps b {
-  color: #bf94ff;
+  color: #8fb5ff;
 }
 .tv-login-code {
   font-size: 2.6rem;

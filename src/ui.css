@@ -43,7 +43,7 @@
 /* ---------- Benutzer oben rechts ---------- */
 .user-area { position: relative; display: flex; align-items: center; gap: 4px; }
 .login-btn { display: flex; align-items: center; gap: 6px; background: var(--accent); font-weight: 600; padding: 6px 12px; }
-.login-btn:hover:not(:disabled) { background: var(--accent-2) !important; }
+.login-btn:hover:not(:disabled) { background: var(--accent-hover) !important; }
 .user-chip { display: flex; align-items: center; gap: 8px; background: transparent; padding: 3px 8px 3px 3px; border-radius: 20px; color: var(--muted); }
 .user-chip:hover, .user-chip.open { background: var(--bg-4) !important; color: var(--text); }
 .user-chip img { width: 30px; height: 30px; border-radius: 50%; display: block; }
@@ -110,7 +110,7 @@
 }
 .grow > textarea::-webkit-scrollbar { display: none; }
 .grow > textarea::placeholder { color: var(--muted); }
-.grow > textarea::selection { color: transparent; background: rgba(145, 71, 255, 0.45); }
+.grow > textarea::selection { color: transparent; background: rgba(var(--accent-rgb), 0.45); }
 .input-wrap { align-items: flex-end; }
 .input-wrap .emote-btn { margin-bottom: 2px; }
 .emote-btn { background: transparent; color: var(--muted); padding: 4px 7px; }
@@ -486,7 +486,7 @@ button.brand:hover { background: var(--bg-4) !important; }
 .shortcut-row kbd { min-width: 0; opacity: 0.8; }
 .kbd-btn.unset { color: var(--muted); }
 .kbd-btn.recording { border-color: var(--accent); color: var(--accent-2); animation: kbd-pulse 1s infinite; }
-@keyframes kbd-pulse { 50% { box-shadow: 0 0 0 3px rgba(145, 71, 255, 0.35); } }
+@keyframes kbd-pulse { 50% { box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.35); } }
 
 /* ---------- Player: kurze Einblendung (Lautstärke, Pause, Folgen …) ---------- */
 .osd {
@@ -515,7 +515,7 @@ button.brand:hover { background: var(--bg-4) !important; }
 .multiview.dragging .tile .tile-top, .multiview.dragging .tile .tile-bottom { opacity: 0; }
 
 /* Abo-Jubiläum / Anschau-Serie teilen */
-.share-banner { margin: 6px 8px 0; padding: 10px; border: 1px solid var(--accent); border-radius: 8px; background: rgba(145, 71, 255, 0.12); display: flex; flex-direction: column; gap: 8px; }
+.share-banner { margin: 6px 8px 0; padding: 10px; border: 1px solid var(--accent); border-radius: 8px; background: rgba(var(--accent-rgb), 0.12); display: flex; flex-direction: column; gap: 8px; }
 .share-head { display: flex; align-items: center; gap: 10px; }
 .share-icon { font-size: 22px; line-height: 1; }
 .share-banner input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; }
@@ -536,8 +536,8 @@ button.brand:hover { background: var(--bg-4) !important; }
 .update-notes { white-space: pre-wrap; font: inherit; font-size: 12px; max-height: 160px; overflow: auto; background: rgba(255,255,255,0.04); padding: 8px; border-radius: 6px; margin: 6px 0; }
 
 /* Einstellungen → Allgemein → Twitch Turbo */
-.turbo-box { border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; background: linear-gradient(135deg, rgba(145, 71, 255, 0.18), rgba(145, 71, 255, 0.04)); }
-.turbo-head { display: flex; align-items: center; gap: 8px; color: var(--accent-2, #bf94ff); }
+.turbo-box { border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.18), rgba(var(--accent-rgb), 0.04)); }
+.turbo-head { display: flex; align-items: center; gap: 8px; color: var(--accent-2, #6b9dff); }
 .turbo-head h3 { margin: 0; color: var(--text); }
 .turbo-box p { margin: 8px 0; line-height: 1.45; }
 .turbo-active { color: #3ecf8e; font-weight: 600; }

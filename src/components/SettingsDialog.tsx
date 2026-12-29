@@ -538,7 +538,7 @@ export function SettingsDialog({ auth, initialTab, onClose, onAuthChanged }: Pro
               <Range label={t("Zeilenabstand")} min={1.2} max={2.2} step={0.1} value={s.chatLineSpacing} format={(v) => v.toFixed(1)} onChange={(v) => updateSettings({ chatLineSpacing: v })} />
               <Range label={t("Emote-Größe")} min={0.6} max={2} step={0.1} value={s.emoteScale} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => updateSettings({ emoteScale: v })} />
               <div className="font-preview" style={{ fontFamily: s.chatFontFamily, fontSize: s.chatFontSize, lineHeight: s.chatLineSpacing }}>
-                <b style={{ color: "#a970ff" }}>{t("Beispiel")}</b>: {t("So sieht der Chat aus.")} Kappa 123
+                <b style={{ color: "var(--accent-2)" }}>{t("Beispiel")}</b>: {t("So sieht der Chat aus.")} Kappa 123
               </div>
               <Check label={t("Zeitstempel anzeigen")} checked={s.showTimestamps} onChange={(v) => updateSettings({ showTimestamps: v })} />
               <Check label={t("Zeilen abwechselnd hinterlegen")} checked={s.chatAltRows} onChange={(v) => updateSettings({ chatAltRows: v })} />
