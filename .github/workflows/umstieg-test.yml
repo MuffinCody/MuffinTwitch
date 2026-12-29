@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  OLD: https://github.com/MuffinCody/MuffinTwitch/releases/download/v0.4.16
+  OLD: https://github.com/MuffinCody/Peekaro/releases/download/v0.4.16
 
 jobs:
   windows:
@@ -119,7 +119,7 @@ jobs:
             test ! -e /usr/share/applications/MuffinTwitch.desktop && test -e /usr/share/applications/Peekaro.desktop
           }
           curl -sfLo alt.rpm "$OLD/MuffinTwitch-0.4.16-1.x86_64.rpm"
-          curl -sfLo davor.rpm "https://github.com/MuffinCody/MuffinTwitch/releases/download/v0.4.15/MuffinTwitch-0.4.15-1.x86_64.rpm"
+          curl -sfLo davor.rpm "https://github.com/MuffinCody/Peekaro/releases/download/v0.4.15/MuffinTwitch-0.4.15-1.x86_64.rpm"
           dnf install -y ./davor.rpm > /dev/null
           # Der Updater ruft "rpm -U" auf. Neue Fedora-Versionen lehnen dabei Pakete ohne GPG-Signatur
           # ab. Das betrifft jede Version, nicht nur den Umstieg – hier nur festhalten.

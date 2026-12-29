@@ -83,7 +83,7 @@ struct LatestRelease {
 async fn latest_release(state: tauri::State<'_, AppState>) -> Result<LatestRelease, String> {
     let res = state
         .http
-        .get("https://github.com/MuffinCody/MuffinTwitch/releases/latest/download/latest.json")
+        .get("https://github.com/MuffinCody/Peekaro/releases/latest/download/latest.json")
         .send()
         .await
         .map_err(|e| e.to_string())?;

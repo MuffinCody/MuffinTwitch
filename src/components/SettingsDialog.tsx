@@ -224,7 +224,7 @@ function UpdateSection() {
               {t("Jetzt aktualisieren")}
             </button>
           ) : (
-            <button className="primary" onClick={() => openUrl("https://github.com/MuffinCody/MuffinTwitch/releases/latest").catch(() => {})}>
+            <button className="primary" onClick={() => openUrl("https://github.com/MuffinCody/Peekaro/releases/latest").catch(() => {})}>
               {t("Zur Download-Seite")}
             </button>
           )
@@ -401,7 +401,7 @@ export function SettingsDialog({ auth, initialTab, onClose, onAuthChanged }: Pro
               <div className="row">
                 <span className="row-label">Peekaro {version && `v${version}`}</span>
                 <div className="spacer" />
-                <button onClick={() => openUrl("https://github.com/MuffinCody/MuffinTwitch").catch(() => {})}>GitHub</button>
+                <button onClick={() => openUrl("https://github.com/MuffinCody/Peekaro").catch(() => {})}>GitHub</button>
               </div>
               <UpdateSection />
               <Check
