@@ -1,7 +1,7 @@
 // Updates: Prüfen, herunterladen und installieren. Installiert wird nur, wenn die
 // Signatur zum in der App eingebauten öffentlichen Schlüssel passt.
-// Windows, AppImage, .deb und .rpm: Tauri-Updater. Arch-Paket: eigener Weg in Rust
-// (arch_update.rs), weil der Tauri-Updater kein pacman kennt.
+// Windows, AppImage und .deb: Tauri-Updater. Arch (pacman) und Fedora (dnf): eigener Weg in
+// Rust (package_update.rs), Gründe stehen dort.
 // Hat ein Release für diese Installationsart (noch) kein Update, wird es nur angezeigt.
 
 import { useEffect, useState } from "react";
@@ -21,9 +21,9 @@ export type UpdateState =
 
 let state: UpdateState = { kind: "idle" };
 let pending: Update | null = null;
-/** Arch: gefundenes Update (Prüfung und Installation in Rust) */
-type ArchUpdate = { version: string; notes: string; url: string; signature: string };
-let archPending: ArchUpdate | null = null;
+/** Arch und Fedora: gefundenes Update (Prüfung und Installation in Rust) */
+type PackageUpdate = { version: string; notes: string; url: string; signature: string };
+let packagePending: PackageUpdate | null = null;
 const listeners = new Set<() => void>();
 
 function set(s: UpdateState) {
@@ -68,17 +68,17 @@ export async function checkForUpdates(silent = false) {
     const current = await getVersion();
     const kind = await invoke<string>("install_kind");
     pending = null;
-    archPending = null;
-    if (kind === "arch") {
-      let found: ArchUpdate | null;
+    packagePending = null;
+    if (kind === "arch" || kind === "fedora") {
+      let found: PackageUpdate | null;
       try {
-        found = await invoke<ArchUpdate | null>("arch_update_check");
+        found = await invoke<PackageUpdate | null>("package_update_check");
       } catch {
-        // z. B. älteres Release ohne Arch-Paket: nur anzeigen
+        // z. B. älteres Release ohne passendes Paket: nur anzeigen
         await checkInfoOnly(current);
         return;
       }
-      archPending = found;
+      packagePending = found;
       if (found) set({ kind: "available", version: found.version, notes: found.notes, canInstall: true });
       else set({ kind: "none", current });
       return;
@@ -102,12 +102,12 @@ export async function checkForUpdates(silent = false) {
 
 /** Update herunterladen, Signatur prüfen (macht der Updater), installieren und neu starten. */
 export async function installUpdate() {
-  const a = archPending;
+  const a = packagePending;
   if (a) {
     // Laden, Signatur prüfen, mit pacman installieren (fragt nach dem Passwort)
     set({ kind: "downloading", version: a.version, percent: null });
     try {
-      await invoke("arch_update_install", { version: a.version, url: a.url, signature: a.signature });
+      await invoke("package_update_install", { version: a.version, url: a.url, signature: a.signature });
       set({ kind: "installing", version: a.version });
       await relaunch();
     } catch (e) {

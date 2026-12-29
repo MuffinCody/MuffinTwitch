@@ -1,5 +1,5 @@
 mod app_login;
-mod arch_update;
+mod package_update;
 mod chat_commands;
 mod chatters;
 mod auth;
@@ -53,8 +53,8 @@ fn log_error(message: String) {
 }
 
 /// Wie ist die App installiert? Bestimmt, ob sie sich selbst aktualisieren kann.
-/// "windows", "appimage" und "linux-package" (deb/rpm) über den Tauri-Updater,
-/// "arch" über den eigenen Weg in arch_update.rs.
+/// "windows", "appimage" und "linux-package" (vor allem .deb) über den Tauri-Updater,
+/// "arch" und "fedora" über den eigenen Weg in package_update.rs.
 #[tauri::command]
 fn install_kind() -> &'static str {
     if cfg!(windows) {
@@ -63,11 +63,8 @@ fn install_kind() -> &'static str {
         "android"
     } else if std::env::var_os("APPIMAGE").is_some() {
         "appimage"
-    } else if arch_update::installed_by_pacman() {
-        // Arch-Paket: eigener Update-Weg (der Tauri-Updater kennt kein pacman)
-        "arch"
     } else {
-        "linux-package"
+        package_update::installed_by().map_or("linux-package", |m| m.kind())
     }
 }
 
@@ -240,8 +237,8 @@ pub fn run() {
             log_error,
             install_kind,
             latest_release,
-            arch_update::arch_update_check,
-            arch_update::arch_update_install,
+            package_update::package_update_check,
+            package_update::package_update_install,
             stream::get_stream_url,
             stream_server::stream_base,
             points::channel_points,
