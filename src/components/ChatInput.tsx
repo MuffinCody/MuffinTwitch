@@ -1,6 +1,6 @@
-import { forwardRef, memo, useImperativeHandle, useRef, useState, type KeyboardEvent } from "react";
+import { forwardRef, memo, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { chat, sendMessage, type ReplyTarget } from "../lib/chat";
-import { emoteNames } from "../lib/emotes";
+import { emoteNames, onEmotesChanged, ownEmote, type Emote } from "../lib/emotes";
 import { runCommand, suggestCommands } from "../lib/commands";
 import { rememberEmote } from "./EmotePicker";
 import { Icon } from "./Icon";
@@ -10,6 +10,27 @@ export interface ChatInputHandle {
   focus(): void;
   /** Text (Name, Emote) mit Leerzeichen anhängen */
   insert(text: string): void;
+}
+
+/** Mittlere Auflösung (2x): scharf bei der kleinen Anzeige im Eingabefeld */
+const emoteSrc = (e: Emote) => /(\S+) 2x/.exec(e.srcset)?.[1] ?? e.url;
+
+/**
+ * Eingabetext mit Emotes als Bild. Das Bild liegt als Hintergrund hinter dem unsichtbaren Namen
+ * und ändert die Textbreite nicht – sonst säße der Cursor im Feld darüber falsch. Das letzte Wort
+ * bleibt Text, solange noch kein Leerzeichen folgt (man tippt es vielleicht gerade weiter).
+ */
+function renderInput(channel: string, text: string): ReactNode[] {
+  const parts = text.split(/(\s+)/);
+  return parts.map((w, i) => {
+    const e = w && i % 2 === 0 && i < parts.length - 1 ? ownEmote(channel, w) : undefined;
+    if (!e) return w;
+    return (
+      <span key={i} className="grow-emote" style={{ backgroundImage: `url(${JSON.stringify(emoteSrc(e))})` }}>
+        {w}
+      </span>
+    );
+  });
 }
 
 interface Props {
@@ -40,6 +61,15 @@ export const ChatInput = memo(
   const [input, setInput] = useState("");
   const completion = useRef<{ prefix: string; matches: string[]; idx: number; start: number } | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Sichtbarer Text samt Emotes; scrollt bei langen Nachrichten mit dem Feld mit
+  const textRef = useRef<HTMLDivElement>(null);
+  const syncScroll = () => {
+    if (textRef.current && inputRef.current) textRef.current.scrollTop = inputRef.current.scrollTop;
+  };
+  useLayoutEffect(syncScroll, [input]);
+  // Emotes nachgeladen → Bilder zeigen
+  const [, bump] = useState(0);
+  useEffect(() => onEmotesChanged(() => bump((v) => v + 1)), []);
   useImperativeHandle(ref, () => ({
     focus: () => inputRef.current?.focus(),
     insert: (text) => {
@@ -176,12 +206,14 @@ export const ChatInput = memo(
           </select>
         )}
         <div className="input-wrap">
-          {/* Wächst mit dem Text: Der unsichtbare Zwilling mit demselben Text gibt die Höhe vor.
-              Nicht per JavaScript messen (height: auto → scrollHeight) – dabei klappt das Feld bei
-              jedem Tastendruck kurz zusammen und die Chatliste darüber springt. */}
+          {/* Der Zwilling (grow-text) zeigt den Text mit Emotes und gibt die Höhe vor, das Textfeld
+              liegt mit durchsichtigem Text darüber. Die Höhe nicht per JavaScript messen (height: auto →
+              scrollHeight) – dabei klappt das Feld bei jedem Tastendruck kurz zusammen und die
+              Chatliste darüber springt. */}
           <div className="grow">
-            <div className="grow-text" aria-hidden="true">
-              {(input || placeholder) + "\u200b"}
+            <div ref={textRef} className={input ? "grow-text" : "grow-text empty"} aria-hidden="true">
+              {input ? renderInput(target, input) : placeholder}
+              {"\u200b"}
             </div>
             <textarea
               ref={inputRef}
@@ -195,6 +227,7 @@ export const ChatInput = memo(
                 setInput(e.target.value.replace(/\r?\n/g, " "));
               }}
               onKeyDown={onKey}
+              onScroll={syncScroll}
               placeholder={placeholder}
               maxLength={500}
             />

@@ -4,7 +4,7 @@ import { api, type AuthInfo, type DeviceCode } from "../lib/api";
 import { checkForUpdates, installUpdate, useUpdate } from "../lib/updates";
 import { COMMANDS } from "../lib/commands";
 import { CHAT_FONTS, useSettings, updateSettings } from "../lib/settings";
-import { playMentionSound } from "../lib/sound";
+import { MentionSoundSettings } from "./MentionSoundSettings";
 import { LANGUAGES, useT, type Lang } from "../lib/i18n";
 import { getVersion } from "@tauri-apps/api/app";
 import { Icon } from "./Icon";
@@ -549,11 +549,7 @@ export function SettingsDialog({ auth, initialTab, onClose, onAuthChanged }: Pro
             <section>
               <h3>{t("Erwähnungen")}</h3>
               <Check label={t("Ton abspielen, wenn ich erwähnt werde")} checked={s.mentionSound} onChange={(v) => updateSettings({ mentionSound: v })} />
-              <div className="row">
-                <span className="row-label">{t("Lautstärke")}</span>
-                <input type="range" min={0.05} max={1} step={0.05} value={s.mentionVolume} onChange={(e) => updateSettings({ mentionVolume: Number(e.target.value) })} />
-                <button onClick={() => playMentionSound(s.mentionVolume)}>Test</button>
-              </div>
+              {s.mentionSound && <MentionSoundSettings />}
               <label className="row">
                 <span className="row-label">{t("Weitere Wörter")}</span>
                 <input

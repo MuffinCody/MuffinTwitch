@@ -15,6 +15,7 @@ import { Icon } from "./Icon";
 import { ShareBanner } from "./ShareBanner";
 import { ChatHeader, type ChatChannelInfo } from "./ChatHeader";
 import { ChatterList } from "./ChatterList";
+import { mentionKey } from "../lib/mention";
 import { t } from "../lib/i18n";
 import type { HelixUser } from "../lib/api";
 
@@ -90,6 +91,7 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
   const target = mixed ? sendTarget || channels[0] : active;
   const room = target ? chat.rooms.get(target) : undefined;
   const frozen = paused || hoverPaused;
+  const marks = mentionKey();
 
   // Am unteren Rand "kleben", solange nicht pausiert
   const frozenRef = useRef(frozen);
@@ -286,6 +288,7 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
             showPaints={settings.show7tvPaints}
             renderVersion={renderVersion}
             lang={settings.language}
+            marks={marks}
             chanAvatar={channelAvatars[m.channel]}
             sourceUser={m.sourceRoomId && m.sourceRoomId !== m.roomId ? roomUsers[m.sourceRoomId] : undefined}
             onName={openCard}

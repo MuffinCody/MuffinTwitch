@@ -19,6 +19,7 @@ function cachedTokens(msg: ChatMsg): Token[] {
   return tokens;
 }
 import { paintFor, stvBadgeFor } from "../lib/seventv";
+import { splitMentions } from "../lib/mention";
 import { t, locale } from "../lib/i18n";
 
 function EmoteImg({ e, overlays }: { e: Emote; overlays: Emote[] }) {
@@ -43,6 +44,19 @@ function EmoteImg({ e, overlays }: { e: Emote; overlays: Emote[] }) {
   );
 }
 
+/** Text, in dem der eigene Name (und Highlight-Wörter) rot markiert ist */
+function Marked({ text }: { text: string }) {
+  return splitMentions(text).map((p, i) =>
+    p.hit ? (
+      <mark key={i} className="me">
+        {p.v}
+      </mark>
+    ) : (
+      p.v
+    ),
+  );
+}
+
 interface Props {
   msg: ChatMsg;
   showChannel: boolean;
@@ -60,6 +74,8 @@ interface Props {
   onReply?: (msg: ChatMsg) => void;
   /** Sprache – nur damit die Zeile bei einem Sprachwechsel neu gezeichnet wird */
   lang: string;
+  /** mentionKey() – ebenso bei Account-Wechsel oder neuen Highlight-Wörtern */
+  marks: string;
 }
 
 function ChannelTag({ channel, avatar }: { channel: string; avatar?: string }) {
@@ -97,10 +113,10 @@ function ChatLineInner({ msg, showChannel, showTimestamp, showBadges, showPaints
           <Icon name="reply" size={15} />
         </button>
       )}
-      {msg.kind === "usernotice" && msg.systemText && <div className="sys-text">{msg.systemText}</div>}
+      {msg.kind === "usernotice" && msg.systemText && <div className="sys-text"><Marked text={msg.systemText} /></div>}
       {msg.reply && (
         <div className="reply" title={`@${msg.reply.name}: ${msg.reply.text}`}>
-          ↳ {t("Antwort an")} <b>@{msg.reply.name}</b>: {msg.reply.text}
+          ↳ {t("Antwort an")} <b><Marked text={`@${msg.reply.name}`} /></b>: <Marked text={msg.reply.text} />
         </div>
       )}
       {(msg.kind !== "usernotice" || msg.text) && (
@@ -136,13 +152,13 @@ function ChatLineInner({ msg, showChannel, showTimestamp, showBadges, showPaints
             {tokens.map((t, i) => {
               switch (t.t) {
                 case "text":
-                  return <span key={i}>{t.v}</span>;
+                  return <span key={i}><Marked text={t.v} /></span>;
                 case "emote":
                   return <EmoteImg key={i} e={t.e} overlays={t.overlays} />;
                 case "mention":
                   return (
                     <span key={i} className="at">
-                      {t.v}
+                      <Marked text={t.v} />
                     </span>
                   );
                 case "link":

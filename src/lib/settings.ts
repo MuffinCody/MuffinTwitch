@@ -65,6 +65,10 @@ export interface Settings {
   // Chat-Verhalten
   mentionSound: boolean;
   mentionVolume: number;
+  /** Ton bei Erwähnungen: ID aus MENTION_SOUNDS oder ownSounds (sound.ts) */
+  mentionSoundId: string;
+  /** Eigene Sounddateien (Inhalt liegt in IndexedDB) */
+  ownSounds: { id: string; name: string }[];
   /** Zusätzliche Wörter, die wie eine Erwähnung markiert werden (kommagetrennt) */
   highlightWords: string;
   /** Nachrichten um X Sekunden verzögern (z. B. passend zur Stream-Verzögerung) */
@@ -139,6 +143,8 @@ const DEFAULTS: Settings = {
   tvChatBg: "light",
   mentionSound: true,
   mentionVolume: 0.5,
+  mentionSoundId: "ding",
+  ownSounds: [],
   highlightWords: "",
   chatDelay: 0,
   chatMaxRate: 0,

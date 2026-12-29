@@ -1,3 +1,4 @@
+import { mentionKey } from "../lib/mention";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPlayer, type PlayerHandle, type PlayerStatus, type QualityOption } from "../lib/player";
 import { twitchApi, type HelixStream } from "../lib/api";
@@ -308,6 +309,7 @@ export function TvPlayer({ stream: initial, list, setAnyKey }: Props) {
             showPaints={settings.show7tvPaints}
             renderVersion={renderVersion}
             lang={settings.language}
+            marks={mentionKey()}
           />
         ))}
       </div>

@@ -4,6 +4,7 @@ import { loadChannelEmotes, onSevenTvUpdate, unloadChannelEmotes, loadGlobalEmot
 import { loadChannelBadges } from "./badges";
 import { getSettings } from "./settings";
 import { playMentionSound } from "./sound";
+import { hasOwnName, isMention } from "./mention";
 import { sendPresence, subscribeChannelCosmetics, unsubscribeChannelCosmetics } from "./seventv";
 
 export type MsgKind = "chat" | "action" | "notice" | "usernotice" | "system";
@@ -165,9 +166,8 @@ class ChatStore {
   }
 
   push(msg: ChatMsg) {
-    if (msg.mention && !msg.self && !msg.historical) {
-      const s = getSettings();
-      if (s.mentionSound) playMentionSound(s.mentionVolume);
+    if (msg.mention && !msg.historical) {
+      if (getSettings().mentionSound) playMentionSound();
     }
     const arr = this.messages.get(msg.channel) ?? [];
     // Arrays immer neu erzeugen, damit React Änderungen erkennt
@@ -277,27 +277,6 @@ function badgesFromTag(tag: string | undefined): [string, string][] {
     });
 }
 
-let mentionCache = { key: "", re: null as RegExp | null };
-
-function escapeRe(s: string) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** Erwähnung des eigenen Namens oder eines der Highlight-Wörter. */
-function isMention(text: string): boolean {
-  const me = irc.login;
-  const words = getSettings().highlightWords;
-  const key = `${me}|${words}`;
-  if (mentionCache.key !== key) {
-    const terms = [me, ...words.split(",")].map((w) => w?.trim()).filter(Boolean) as string[];
-    mentionCache = {
-      key,
-      re: terms.length ? new RegExp(`(^|[^\\w])@?(${terms.map(escapeRe).join("|")})(?![\\w])`, "i") : null,
-    };
-  }
-  return mentionCache.re?.test(text) ?? false;
-}
-
 /** Während der Chatverlauf geladen wird, landen Nachrichten hier statt live im Chat. */
 let historyBuffer: ChatMsg[] | null = null;
 
@@ -338,6 +317,9 @@ function handle(m: IrcMessage) {
       const reply = m.tags["reply-parent-display-name"]
         ? { name: m.tags["reply-parent-display-name"], text: m.tags["reply-parent-msg-body"] ?? "" }
         : undefined;
+      // Vor dem Kürzen prüfen: Bei Antworten an einen selbst steht der eigene Name nur am Anfang
+      const own = !!irc.login && m.nick === irc.login;
+      const mention = own ? hasOwnName(text) : isMention(text) || (!!irc.login && m.tags["reply-parent-user-login"] === irc.login);
       // "@name " am Anfang von Antworten entfernen (Twitch hängt das an)
       if (reply && text.startsWith(`@${reply.name} `)) {
         // Emote-Indizes würden sich verschieben → nur entfernen, wenn keine Twitch-Emotes
@@ -358,7 +340,7 @@ function handle(m: IrcMessage) {
         text,
         emotes: m.tags.emotes,
         reply,
-        mention: isMention(text),
+        mention,
         first: m.tags["first-msg"] === "1",
       });
       break;
@@ -379,6 +361,8 @@ function handle(m: IrcMessage) {
         text: m.params[1] ?? "",
         emotes: m.tags.emotes,
         systemText: m.tags["system-msg"],
+        // z. B. „… hat dir einen Sub geschenkt“; eigene Meldungen nicht als Erwähnung zählen
+        mention: m.tags.login !== irc.login && isMention(`${m.tags["system-msg"] ?? ""} ${m.params[1] ?? ""}`),
       });
       break;
     }
@@ -535,6 +519,7 @@ export function sendMessage(channel: string, text: string, reply?: ReplyTarget):
     // Eigene Twitch-Emotes (z. B. Abo-Emotes) selbst erkennen – Twitch schickt eigene Nachrichten nicht zurück
     emotes: ownEmoteTag(body),
     reply: reply ? { name: reply.name, text: reply.text } : undefined,
+    mention: hasOwnName(body),
     self: true,
   });
   return true;

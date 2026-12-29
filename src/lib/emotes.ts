@@ -44,6 +44,11 @@ export function findEmote(channel: string, word: string): Emote | undefined {
   return channelEmotes.get(channel)?.get(word) ?? globalEmotes.get(word);
 }
 
+/** Emote, das aus diesem Wort würde, wenn man es selbst abschickt (eigene Twitch-Emotes zuerst) */
+export function ownEmote(channel: string, word: string): Emote | undefined {
+  return userTwitch.get(word) ?? findEmote(channel, word);
+}
+
 export function emoteNames(channel: string): string[] {
   const names = new Set<string>(globalEmotes.keys());
   channelEmotes.get(channel)?.forEach((_, k) => names.add(k));

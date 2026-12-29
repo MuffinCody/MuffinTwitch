@@ -86,24 +86,31 @@
 .game-entry { padding: 4px 8px; }
 
 /* ---------- Chat-Erweiterungen ---------- */
-.chat-list.alt-rows .line:nth-child(even) { background: rgba(255,255,255,0.025); }
+.chat-list.alt-rows .line:nth-child(even):not(.mention) { background: rgba(255,255,255,0.025); }
 .name.painted { filter: none; }
 .chat-input { position: relative; }
 .input-wrap { flex: 1; min-width: 0; display: flex; align-items: center; background: var(--bg-3); border: 1px solid var(--line); border-radius: 6px; }
 .input-wrap:focus-within { border-color: var(--accent); }
-/* Eingabefeld und unsichtbarer Zwilling liegen übereinander; der Zwilling bestimmt die Höhe
-   (bis ca. 6 Zeilen, danach scrollt das Feld). Beide müssen gleich umbrechen. */
+/* Eingabefeld und Zwilling liegen übereinander: Der Zwilling zeigt den Text mit Emotes und
+   bestimmt die Höhe (bis ca. 6 Zeilen, danach scrollt es), das Textfeld darüber hat durchsichtigen
+   Text und liefert Cursor und Markierung. Beide müssen gleich umbrechen, darum ohne Scrollleiste. */
 .grow { flex: 1; min-width: 0; display: grid; }
 .grow > .grow-text, .grow > textarea {
   grid-area: 1 / 1; min-width: 0; margin: 0; border: 0; padding: 5px 8px;
-  font: inherit; line-height: 1.35; letter-spacing: inherit;
+  font: inherit; line-height: 1.6; letter-spacing: inherit;
   white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal;
 }
-.grow > .grow-text { visibility: hidden; pointer-events: none; user-select: none; max-height: 140px; overflow: hidden; }
+.grow > .grow-text { max-height: 145px; overflow: hidden; pointer-events: none; user-select: none; }
+.grow > .grow-text.empty { visibility: hidden; }
+.grow-emote { color: transparent; padding: 2px 0; background: center / contain no-repeat; }
 .grow > textarea {
   width: 100%; height: 100%; min-height: 0; resize: none; outline: none;
-  background: transparent; color: inherit; overflow-y: auto; user-select: text;
+  background: transparent; color: transparent; caret-color: var(--text);
+  overflow-y: auto; scrollbar-width: none; user-select: text;
 }
+.grow > textarea::-webkit-scrollbar { display: none; }
+.grow > textarea::placeholder { color: var(--muted); }
+.grow > textarea::selection { color: transparent; background: rgba(145, 71, 255, 0.45); }
 .input-wrap { align-items: flex-end; }
 .input-wrap .emote-btn { margin-bottom: 2px; }
 .emote-btn { background: transparent; color: var(--muted); padding: 4px 7px; }
@@ -668,3 +675,11 @@ button.brand:hover { background: var(--bg-4) !important; }
 .clip-preview img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .clip-preview-time { position: absolute; right: 6px; bottom: 8px; font-size: 11px; background: rgba(0,0,0,0.6); padding: 1px 5px; border-radius: 4px; font-variant-numeric: tabular-nums; }
 .clip-preview-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); }
+
+/* Einstellungen → Chat → Erwähnungen: eigene Töne */
+.own-sounds { flex-wrap: wrap; }
+.own-sound { display: inline-flex; align-items: center; max-width: 180px; background: var(--bg-4); border: 1px solid var(--line); border-radius: 6px; }
+.own-sound.on { border-color: var(--accent); }
+.own-sound button { background: transparent; padding: 4px 6px; }
+.own-sound .own-sound-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 9px; }
+.own-sound-error { color: #ff6b6b; margin: 4px 0; }

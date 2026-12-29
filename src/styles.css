@@ -168,11 +168,13 @@ kbd { background: var(--bg-4); border: 1px solid var(--line); border-radius: 4px
 .line .name { font-weight: 700; cursor: pointer; }
 .line .name:hover { text-decoration: underline; }
 .line .at { font-weight: 600; }
+/* Eigener Name im Text */
+.line .me { background: var(--live); color: #fff; font-weight: 700; border-radius: 3px; padding: 0 3px; }
 .line.mention { background: var(--mention); border-left: 3px solid var(--live); padding-left: 7px; }
-.line.first { border-left: 3px solid #2ecc71; padding-left: 7px; }
+.line.first:not(.mention) { border-left: 3px solid #2ecc71; padding-left: 7px; }
 .line.deleted .body { opacity: 0.4; text-decoration: line-through; }
 .line.system { color: var(--muted); font-size: 0.9em; font-style: italic; }
-.line.usernotice { border-left: 3px solid var(--accent); padding-left: 7px; background: rgba(145, 71, 255, 0.08); }
+.line.usernotice:not(.mention) { border-left: 3px solid var(--accent); padding-left: 7px; background: rgba(145, 71, 255, 0.08); }
 .line .sys-text { color: #d0b8ff; font-size: 0.92em; }
 .line .reply { font-size: 0.82em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
