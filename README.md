@@ -1,6 +1,8 @@
-# MuffinTwitch
+# Peekaro
 
 **[English](#english) · [Deutsch](#deutsch)**
+
+Formerly known as **MuffinTwitch** (up to 0.4.16) · Hieß bis 0.4.16 **MuffinTwitch**
 
 > Unofficial fan project – not affiliated with Twitch Interactive, Inc.
 > Inoffizielles Fanprojekt – steht in keiner Verbindung zu Twitch Interactive, Inc.
@@ -15,7 +17,7 @@ The interface is available in **English and German** (Settings → General → L
 
 ### Download
 
-Get the installer from **[Releases](../../releases/latest)**: download `MuffinTwitch_x.y.z_x64-setup.exe` and run it.
+Get the installer from **[Releases](../../releases/latest)**: download `Peekaro_x.y.z_x64-setup.exe` and run it.
 Everything the app needs is included – **Node.js is not required**. If WebView2 is missing (rare, it ships with Windows 11), the installer sets it up automatically.
 Windows SmartScreen may warn because the file is not code-signed (“More info” → “Run anyway”).
 
@@ -23,10 +25,10 @@ Windows SmartScreen may warn because the file is not code-signed (“More info�
 
 | Distribution | File | Install |
 | --- | --- | --- |
-| Ubuntu / Debian / Mint | `MuffinTwitch_x.y.z_amd64.deb` | `sudo apt install ./MuffinTwitch_*_amd64.deb` |
-| Fedora | `MuffinTwitch-x.y.z-1.x86_64.rpm` | `sudo dnf install ./MuffinTwitch-*.x86_64.rpm` |
+| Ubuntu / Debian / Mint | `Peekaro_x.y.z_amd64.deb` | `sudo apt install ./Peekaro_*_amd64.deb` |
+| Fedora | `Peekaro-x.y.z-1.x86_64.rpm` | `sudo dnf install ./Peekaro-*.x86_64.rpm` |
 | Arch / Manjaro / EndeavourOS | `muffintwitch-x.y.z-1-x86_64.pkg.tar.zst` | `sudo pacman -U ./muffintwitch-*.pkg.tar.zst` |
-| Any distribution | `MuffinTwitch_x.y.z_amd64.AppImage` | `chmod +x MuffinTwitch_*.AppImage`, then run it |
+| Any distribution | `Peekaro_x.y.z_amd64.AppImage` | `chmod +x Peekaro_*.AppImage`, then run it |
 
 Video needs an H.264 decoder (GStreamer). The .deb and the Arch package install it automatically, the AppImage brings its own.
 On **Fedora** install it once with `sudo dnf install gstreamer1-plugin-openh264` (or `gstreamer1-plugin-libav` from RPM Fusion).
@@ -77,7 +79,7 @@ No developer account or own Twitch app is needed – everything important runs t
 
 **Optional: your own Twitch app** (Settings → Account → Advanced) additionally gives you **whispers** and the official Twitch API as a **fallback** for followed channels, follow status and emotes (in case Twitch changes its website):
 1. Create an app at <https://dev.twitch.tv/console/apps/create> (OAuth redirect `http://localhost`, client type **Public** – no client secret needed)
-2. Enter the client ID in MuffinTwitch → **Connect** → confirm the code in your browser
+2. Enter the client ID in Peekaro → **Connect** → confirm the code in your browser
 
 ### Security & privacy
 - Login tokens are stored **only on your computer** (`auth.json` in the app's config folder; on Linux readable only by your user). They are never sent anywhere except to Twitch.
@@ -99,8 +101,8 @@ npm run app:build  # release build (.exe + installer)
 ```
 
 Output:
-- `src-tauri/target/release/MuffinTwitch.exe`
-- `src-tauri/target/release/bundle/nsis/MuffinTwitch_<version>_x64-setup.exe`
+- `src-tauri/target/release/Peekaro.exe`
+- `src-tauri/target/release/bundle/nsis/Peekaro_<version>_x64-setup.exe`
 
 ### Project structure
 
@@ -139,7 +141,7 @@ Die Oberfläche gibt es auf **Deutsch und Englisch** (Einstellungen → Allgemei
 
 ### Download
 
-Den Installer gibt es unter **[Releases](../../releases/latest)**: `MuffinTwitch_x.y.z_x64-setup.exe` herunterladen und ausführen.
+Den Installer gibt es unter **[Releases](../../releases/latest)**: `Peekaro_x.y.z_x64-setup.exe` herunterladen und ausführen.
 Alles, was die App braucht, ist enthalten – **Node.js wird nicht benötigt**. Fehlt WebView2 (selten, bei Windows 11 vorinstalliert), richtet der Installer es automatisch ein.
 Windows SmartScreen warnt eventuell, weil die Datei nicht signiert ist („Weitere Informationen“ → „Trotzdem ausführen“).
 
@@ -147,10 +149,10 @@ Windows SmartScreen warnt eventuell, weil die Datei nicht signiert ist („Weite
 
 | Distribution | Datei | Installieren |
 | --- | --- | --- |
-| Ubuntu / Debian / Mint | `MuffinTwitch_x.y.z_amd64.deb` | `sudo apt install ./MuffinTwitch_*_amd64.deb` |
-| Fedora | `MuffinTwitch-x.y.z-1.x86_64.rpm` | `sudo dnf install ./MuffinTwitch-*.x86_64.rpm` |
+| Ubuntu / Debian / Mint | `Peekaro_x.y.z_amd64.deb` | `sudo apt install ./Peekaro_*_amd64.deb` |
+| Fedora | `Peekaro-x.y.z-1.x86_64.rpm` | `sudo dnf install ./Peekaro-*.x86_64.rpm` |
 | Arch / Manjaro / EndeavourOS | `muffintwitch-x.y.z-1-x86_64.pkg.tar.zst` | `sudo pacman -U ./muffintwitch-*.pkg.tar.zst` |
-| Jede Distribution | `MuffinTwitch_x.y.z_amd64.AppImage` | `chmod +x MuffinTwitch_*.AppImage`, dann starten |
+| Jede Distribution | `Peekaro_x.y.z_amd64.AppImage` | `chmod +x Peekaro_*.AppImage`, dann starten |
 
 Für Video wird ein H.264-Decoder (GStreamer) gebraucht. Das .deb- und das Arch-Paket installieren ihn automatisch, das AppImage bringt ihn mit.
 Unter **Fedora** einmalig `sudo dnf install gstreamer1-plugin-openh264` ausführen (oder `gstreamer1-plugin-libav` aus RPM Fusion).
@@ -201,7 +203,7 @@ Ein Entwickler-Konto oder eine eigene Twitch-App ist nicht nötig – alles Wich
 
 **Optional: eigene Twitch-App** (Einstellungen → Konto → Erweitert) bringt zusätzlich **Flüstern** und die offizielle Twitch-Schnittstelle als **Ausweichweg** für gefolgte Kanäle, Folgen-Status und Emotes (falls Twitch seine Webseite ändert):
 1. Auf <https://dev.twitch.tv/console/apps/create> eine App anlegen (OAuth-Redirect `http://localhost`, Client-Typ **Öffentlich** – kein Client-Secret nötig)
-2. Client-ID in MuffinTwitch eintragen → **Verbinden** → Code im Browser bestätigen
+2. Client-ID in Peekaro eintragen → **Verbinden** → Code im Browser bestätigen
 
 ### Sicherheit & Datenschutz
 - Login-Tokens liegen **nur auf deinem Rechner** (`auth.json` im Konfigurationsordner der App; unter Linux nur für deinen Benutzer lesbar) und werden ausschließlich an Twitch geschickt.
@@ -223,8 +225,8 @@ npm run app:build  # Release-Build (.exe + Installer)
 ```
 
 Ergebnis:
-- `src-tauri/target/release/MuffinTwitch.exe`
-- `src-tauri/target/release/bundle/nsis/MuffinTwitch_<version>_x64-setup.exe`
+- `src-tauri/target/release/Peekaro.exe`
+- `src-tauri/target/release/bundle/nsis/Peekaro_<version>_x64-setup.exe`
 
 ### Aufbau
 

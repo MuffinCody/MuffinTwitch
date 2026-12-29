@@ -176,16 +176,16 @@ function TurboSection({ loggedIn }: { loggedIn: boolean }) {
         <h3>{t("Werbefrei schauen mit Twitch Turbo")}</h3>
       </div>
       {turbo ? (
-        <p className="turbo-active">✓ {t("Turbo ist aktiv – MuffinTwitch läuft bei dir ohne Werbung.")}</p>
+        <p className="turbo-active">✓ {t("Turbo ist aktiv – Peekaro läuft bei dir ohne Werbung.")}</p>
       ) : (
         <>
           <p>
-            {t("Mit Twitch Turbo läuft MuffinTwitch komplett ohne Werbung – auf allen Kanälen, auch im Multiview.")}{" "}
+            {t("Mit Twitch Turbo läuft Peekaro komplett ohne Werbung – auf allen Kanälen, auch im Multiview.")}{" "}
             <b>{t("Das ist die beste Option:")}</b>{" "}
             {t("offiziell von Twitch, kein Risiko für dein Konto und es funktioniert dauerhaft – anders als Werbeblocker, die ständig kaputtgehen.")}
           </p>
           {!loggedIn && (
-            <p className="muted small">{t("Wichtig: Melde dich in MuffinTwitch mit Twitch an (Einstellungen → Konto), damit Turbo in der App gilt.")}</p>
+            <p className="muted small">{t("Wichtig: Melde dich in Peekaro mit Twitch an (Einstellungen → Konto), damit Turbo in der App gilt.")}</p>
           )}
           <p className="muted small">{t("Tipp: Kanäle, die du abonniert hast, laufen auch ohne Turbo werbefrei.")}</p>
         </>
@@ -331,7 +331,7 @@ export function SettingsDialog({ auth, initialTab, onClose, onAuthChanged }: Pro
             </button>
           ))}
           <div className="spacer" />
-          {version && <div className="settings-version">MuffinTwitch v{version}</div>}
+          {version && <div className="settings-version">Peekaro v{version}</div>}
         </nav>
 
         <div className="settings-body">
@@ -399,7 +399,7 @@ export function SettingsDialog({ auth, initialTab, onClose, onAuthChanged }: Pro
             <section>
               <h3>{t("Über")}</h3>
               <div className="row">
-                <span className="row-label">MuffinTwitch {version && `v${version}`}</span>
+                <span className="row-label">Peekaro {version && `v${version}`}</span>
                 <div className="spacer" />
                 <button onClick={() => openUrl("https://github.com/MuffinCody/MuffinTwitch").catch(() => {})}>GitHub</button>
               </div>

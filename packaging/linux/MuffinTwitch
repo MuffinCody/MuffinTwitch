@@ -1,0 +1,4 @@
+#!/bin/sh
+# Die App hieß bis 0.4.16 MuffinTwitch. Alte Versionen starten sich nach dem Update über
+# diesen Pfad neu, und eigene Verknüpfungen darauf sollen weiter gehen.
+exec /usr/bin/Peekaro "$@"

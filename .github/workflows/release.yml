@@ -1,4 +1,4 @@
-# Baut MuffinTwitch für alle Systeme, signiert alles für die Auto-Updates und hängt
+# Baut Peekaro für alle Systeme, signiert alles für die Auto-Updates und hängt
 # es an das GitHub-Release – samt latest.json, die die App beim Update-Check liest:
 #   Windows: Installer (.exe)
 #   Linux:   .deb (Ubuntu/Debian), .rpm (Fedora), .pkg.tar.zst (Arch), .AppImage (alle Distros)

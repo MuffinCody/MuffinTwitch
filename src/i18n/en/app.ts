@@ -8,7 +8,7 @@ export const app: Record<string, string> = {
   "Multiview-Modus: Kanäle hinzufügen statt ersetzen": "Multiview mode: add channels instead of replacing",
   "Raster": "Grid",
   "Fokus (ein großer Stream)": "Focus (one large stream)",
-  "Willkommen bei MuffinTwitch": "Welcome to MuffinTwitch",
+  "Willkommen bei Peekaro": "Welcome to Peekaro",
   "Suche oben nach einem Kanal oder wähle links einen Favoriten bzw. eine Kategorie.":
     "Search for a channel above or pick a favorite or category on the left.",
   "Mit": "With",

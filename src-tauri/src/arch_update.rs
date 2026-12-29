@@ -123,7 +123,7 @@ pub async fn arch_update_install(
     verify(&bytes, &signature, &pubkey, &version)?;
 
     // pacman erkennt das Format an der Endung
-    let path = std::env::temp_dir().join(format!("muffintwitch-update-{version}.pkg.tar.zst"));
+    let path = std::env::temp_dir().join(format!("peekaro-update-{version}.pkg.tar.zst"));
     std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
     let status = tokio::task::spawn_blocking({
         let path = path.clone();

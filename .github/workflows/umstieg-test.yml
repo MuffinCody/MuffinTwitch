@@ -1,0 +1,143 @@
+# Prüft den Umstieg von MuffinTwitch 0.4.16 auf Peekaro mit echten Installationen:
+# alte Version aus dem Release installieren, dann so aktualisieren wie die App selbst.
+# Veröffentlicht nichts. Von Hand (Actions → Umstieg-Test) oder beim Push auf den Branch umstieg-test.
+name: Umstieg-Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [umstieg-test]
+
+permissions:
+  contents: read
+
+env:
+  OLD: https://github.com/MuffinCody/MuffinTwitch/releases/download/v0.4.16
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - name: Installer bauen
+        shell: bash
+        run: npx tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+      - name: Alte Version installieren und aktualisieren
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $script:bad = 0
+          function Check($name, $ok) { if ($ok) { "ok    $name" } else { "FEHLT $name"; $script:bad++ } }
+          function Run($exe, $a) {
+            $p = Start-Process $exe -ArgumentList $a -PassThru
+            if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "Zeitgrenze: $exe $a" }
+            "$(Split-Path $exe -Leaf) $a -> $($p.ExitCode)"
+          }
+          $un = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall"
+          $sm = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs"; $dt = [Environment]::GetFolderPath("Desktop")
+          $new = (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe).FullName
+          Check "Installer heisst Peekaro" ((Split-Path $new -Leaf) -like "Peekaro_*")
+          Invoke-WebRequest "$env:OLD/MuffinTwitch_0.4.16_x64-setup.exe" -OutFile old.exe
+          foreach ($mode in "/P /UPDATE", "/S") {
+            "=== Umstieg mit $mode"
+            Run "$pwd\old.exe" "/S"
+            Check "alt installiert" (Test-Path "$env:LOCALAPPDATA\MuffinTwitch\MuffinTwitch.exe")
+            Check "alt im Startmenue" (Test-Path "$sm\MuffinTwitch.lnk")
+            foreach ($d in $env:APPDATA, $env:LOCALAPPDATA) { New-Item -Force -ItemType Directory "$d\dev.nativ.twitchclient" | Out-Null; "daten" | Set-Content "$d\dev.nativ.twitchclient\probe.txt" }
+            Run $new $mode
+            Check "Peekaro installiert" (Test-Path "$env:LOCALAPPDATA\Peekaro\Peekaro.exe")
+            Check "alter Ordner weg" (-not (Test-Path "$env:LOCALAPPDATA\MuffinTwitch"))
+            Check "nur Peekaro unter Apps" ((Test-Path "$un\Peekaro") -and -not (Test-Path "$un\MuffinTwitch"))
+            Check "Startmenue Peekaro" (Test-Path "$sm\Peekaro.lnk")
+            Check "Startmenue alt weg" (-not (Test-Path "$sm\MuffinTwitch.lnk"))
+            Check "Desktop Peekaro" (Test-Path "$dt\Peekaro.lnk")
+            Check "Desktop alt weg" (-not (Test-Path "$dt\MuffinTwitch.lnk"))
+            $target = (New-Object -ComObject WScript.Shell).CreateShortcut("$sm\Peekaro.lnk").TargetPath
+            Check "Verknuepfung zeigt auf Peekaro.exe ($target)" ($target -eq "$env:LOCALAPPDATA\Peekaro\Peekaro.exe")
+            Check "Anmeldung und Einstellungen da" ((Test-Path "$env:APPDATA\dev.nativ.twitchclient\probe.txt") -and (Test-Path "$env:LOCALAPPDATA\dev.nativ.twitchclient\probe.txt"))
+            Run $new "/P /UPDATE"
+            Check "naechstes Update laeuft" (Test-Path "$env:LOCALAPPDATA\Peekaro\Peekaro.exe")
+            Run "$env:LOCALAPPDATA\Peekaro\uninstall.exe" "/S"
+            Start-Sleep 5
+          }
+          if ($script:bad) { throw "$script:bad Pruefungen fehlgeschlagen" }
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Systempakete
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf file \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - run: npx tauri build --bundles deb,rpm --config '{"bundle":{"createUpdaterArtifacts":false}}'
+      - name: Umstieg .deb (dpkg -i wie der Updater)
+        run: |
+          curl -sfLo old.deb "$OLD/MuffinTwitch_0.4.16_amd64.deb"
+          sudo apt-get install -y ./old.deb
+          sudo dpkg -i src-tauri/target/release/bundle/deb/Peekaro_*.deb
+          dpkg -s peekaro | grep -q "Status: install ok installed"
+          ! dpkg -s muffin-twitch 2>/dev/null | grep -q "Status: install ok installed"
+          test -x /usr/bin/Peekaro && test -x /usr/bin/MuffinTwitch && grep -q Peekaro /usr/bin/MuffinTwitch
+          test ! -e /usr/share/applications/MuffinTwitch.desktop && test -e /usr/share/applications/Peekaro.desktop
+          sudo dpkg -i src-tauri/target/release/bundle/deb/Peekaro_*.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: umstieg-linux
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
+
+  fedora:
+    needs: linux
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: umstieg-linux, path: pkgs }
+      - name: Umstieg .rpm (rpm -U wie der Updater)
+        run: |
+          curl -sfLo old.rpm "$OLD/MuffinTwitch-0.4.16-1.x86_64.rpm"
+          dnf install -y ./old.rpm
+          rpm -qa | grep -i muffin
+          rpm -U pkgs/rpm/Peekaro-*.rpm
+          rpm -q peekaro
+          ! rpm -q muffin-twitch
+          test -x /usr/bin/Peekaro && test -x /usr/bin/MuffinTwitch && grep -q Peekaro /usr/bin/MuffinTwitch
+          test ! -e /usr/share/applications/MuffinTwitch.desktop && test -e /usr/share/applications/Peekaro.desktop
+
+  arch:
+    needs: linux
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: umstieg-linux, path: pkgs }
+      - name: Umstieg Arch (pacman -U --noconfirm wie die App)
+        run: |
+          pacman -Syu --noconfirm --needed base-devel
+          curl -sfLO "$OLD/muffintwitch-0.4.16-1-x86_64.pkg.tar.zst"
+          pacman -U --noconfirm ./muffintwitch-0.4.16-1-x86_64.pkg.tar.zst
+          useradd -m builder && mkdir /build && cp packaging/arch/PKGBUILD pkgs/deb/*.deb /build/
+          ver=$(basename pkgs/deb/*.deb | cut -d_ -f2)
+          sed -i "s/^pkgver=.*/pkgver=${ver}/" /build/PKGBUILD
+          chown -R builder /build && (cd /build && su builder -c "makepkg -d --noconfirm")
+          pacman -U --noconfirm /build/*.pkg.tar.zst
+          pacman -Qo /usr/bin/Peekaro /usr/bin/MuffinTwitch
+          test -x /usr/bin/MuffinTwitch && test ! -e /usr/share/applications/MuffinTwitch.desktop && test -e /usr/share/applications/Peekaro.desktop

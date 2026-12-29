@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import logo from "./assets/logo.svg";
 import { listen } from "@tauri-apps/api/event";
 import { api, twitchApi, setOwnApp, type AuthInfo, type HelixGame, type HelixStream, type HelixUser } from "./lib/api";
 import { irc } from "./lib/irc";
@@ -35,18 +36,6 @@ function normalizeLogin(input: string): string | null {
   if (m) s = m[1];
   s = s.replace(/^[@#]/, "");
   return /^[a-z0-9_]{1,25}$/.test(s) ? s : null;
-}
-
-/** Twitch-„Glitch“-Logo */
-function TwitchGlitch() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-      <path
-        fill="#9146FF"
-        d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"
-      />
-    </svg>
-  );
 }
 
 export default function App() {
@@ -539,7 +528,7 @@ export default function App() {
           title={settings.sidebarOpen ? t("Kanalliste ausblenden (Strg+B)") : t("Kanalliste einblenden (Strg+B)")}
           onClick={toggleSidebar}
         >
-          <TwitchGlitch />
+          <img src={logo} width={28} height={26} alt="Peekaro" draggable={false} />
         </button>
         <SearchBox
           loggedIn={!!auth?.logged_in}
@@ -623,7 +612,7 @@ export default function App() {
             onMove={moveChannel}
             empty={
               <div className="empty">
-                <h1>{t("Willkommen bei MuffinTwitch")}</h1>
+                <h1>{t("Willkommen bei Peekaro")}</h1>
                 <p>{t("Suche oben nach einem Kanal oder wähle links einen Favoriten bzw. eine Kategorie.")}</p>
                 <p className="muted">
                   {t("Mit")} <b>＋</b> {t("oder")} <kbd>{t("Strg")}</kbd>{t("+Klick schaust du bis zu {n} Streams gleichzeitig.", { n: MAX_STREAMS })}

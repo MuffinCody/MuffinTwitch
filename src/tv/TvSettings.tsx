@@ -54,7 +54,7 @@ export function TvSettings({ onLogin }: { onLogin(): void }) {
         ))}
       </div>
       <div className="tv-settings-foot">
-        MuffinTwitch {version} · {t("Inoffizielles Fanprojekt, nicht von Twitch")}
+        Peekaro {version} · {t("Inoffizielles Fanprojekt, nicht von Twitch")}
       </div>
     </div>
   );

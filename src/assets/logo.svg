@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="36 54 440 410">
+<!-- Figur aus src-tauri/icons/icon-small.svg ohne Rahmen und Hintergrund, für die Leiste in der App -->
+<path d="M66 392 V262 A190 190 0 0 1 446 262 V392 Z" fill="#1F6BFF"/>
+<circle cx="172" cy="252" r="80" fill="#fff"/><circle cx="340" cy="252" r="80" fill="#fff"/>
+<circle cx="194" cy="270" r="46" fill="#07090F"/><circle cx="362" cy="270" r="46" fill="#07090F"/>
+<rect x="44" y="362" width="424" height="84" rx="36" fill="#FFFFFF"/>
+</svg>
