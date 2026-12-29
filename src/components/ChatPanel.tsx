@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { chat, sendMessage, useChatVersion, type ChatMsg, type ReplyTarget } from "../lib/chat";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { chat, useChatVersion, type ChatMsg, type ReplyTarget } from "../lib/chat";
 import { UserCard, type UserCardTarget } from "./UserCard";
 import { irc } from "../lib/irc";
-import { emoteNames, onEmotesChanged, channelEmoteCount } from "../lib/emotes";
+import { onEmotesChanged, channelEmoteCount } from "../lib/emotes";
 import { onCosmeticsChanged } from "../lib/seventv";
 import { useSettings } from "../lib/settings";
 import { usePoints, formatPoints } from "../lib/points";
 import { PointsMenu, pointsIcon } from "./PointsMenu";
 import { ChatLine } from "./ChatLine";
-import { runCommand, suggestCommands } from "../lib/commands";
+import { ChatInput, type ChatInputHandle } from "./ChatInput";
 import { EmotePreview } from "./EmotePreview";
-import { EmotePicker, rememberEmote } from "./EmotePicker";
+import { EmotePicker } from "./EmotePicker";
 import { Icon } from "./Icon";
 import { ShareBanner } from "./ShareBanner";
 import { ChatHeader, type ChatChannelInfo } from "./ChatHeader";
@@ -69,13 +69,11 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
   const listRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
   const [hoverPaused, setHoverPaused] = useState(false);
-  const [input, setInput] = useState("");
   const [sendTarget, setSendTarget] = useState<string>("");
   const [pickerOpen, setPickerOpen] = useState(false);
   /** Antwort auf eine Nachricht (Twitch-Antworten) */
   const [replyTo, setReplyTo] = useState<(ReplyTarget & { channel: string }) | null>(null);
-  const completion = useRef<{ prefix: string; matches: string[]; idx: number; start: number } | null>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const inputRef = useRef<ChatInputHandle>(null);
 
   useEffect(() => {
     const bump = () => setRenderVersion((v) => v + 1);
@@ -109,6 +107,8 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
     if (!c) return;
     const ro = new ResizeObserver(() => stickToBottom());
     ro.observe(c);
+    // … ebenso, wenn die Liste selbst niedriger wird (Eingabefeld wächst)
+    if (listRef.current) ro.observe(listRef.current);
     return () => ro.disconnect();
   }, []);
 
@@ -166,10 +166,13 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
     if (el) el.scrollTop = el.scrollHeight;
   };
 
-  const insertText = useCallback((text: string) => {
-    setInput((v) => `${v}${v && !v.endsWith(" ") ? " " : ""}${text} `);
-    inputRef.current?.focus();
-  }, []);
+  const insertText = useCallback((text: string) => inputRef.current?.insert(text), []);
+  const endReply = useCallback(() => setReplyTo(null), []);
+  const togglePicker = useCallback(() => setPickerOpen((v) => !v), []);
+  const openUser = useCallback(
+    (login: string, channel: string, x: number, y: number) => setCard({ login, displayName: login, channel, x, y }),
+    [],
+  );
 
   const insertName = useCallback((name: string) => insertText(`@${name}`), [insertText]);
   const startReply = useCallback((m: ChatMsg) => {
@@ -183,107 +186,6 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
     if (!m.login) return;
     setCard({ login: m.login, displayName: m.displayName ?? m.login, userId: m.userId, color: m.color, channel: m.channel, x, y });
   }, []);
-
-  // Eingabefeld wächst mit dem Text mit (bis ca. 6 Zeilen, danach scrollt es)
-  useLayoutEffect(() => {
-    const el = inputRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
-    // Die Chatliste wird dadurch kleiner → unten bleiben, wenn man unten war
-    stickToBottom();
-  }, [input, settings.chatWidth]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Vorschläge beim Tippen von "/" (nur solange noch kein Leerzeichen getippt wurde)
-  const cmdSuggestions = input.startsWith("/") ? suggestCommands(input) : [];
-  const [cmdIdx, setCmdIdx] = useState(0);
-  const pickCommand = (name: string) => {
-    setInput(`/${name} `);
-    setCmdIdx(0);
-    inputRef.current?.focus();
-  };
-
-  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Twitch-Nachrichten haben keine Zeilenumbrüche: Enter sendet immer (auch mit Umschalt)
-    if (e.key === "Enter") e.preventDefault();
-    if (cmdSuggestions.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
-      e.preventDefault();
-      const n = cmdSuggestions.length;
-      setCmdIdx((i) => (i + (e.key === "ArrowDown" ? 1 : -1) + n) % n);
-      return;
-    }
-    if (cmdSuggestions.length && e.key === "Tab") {
-      e.preventDefault();
-      pickCommand(cmdSuggestions[Math.min(cmdIdx, cmdSuggestions.length - 1)].name);
-      return;
-    }
-    if (e.key === "Tab") {
-      e.preventDefault();
-      const el = e.currentTarget;
-      const caret = el.selectionStart ?? input.length;
-      let c = completion.current;
-      if (!c) {
-        const before = input.slice(0, caret);
-        const start = before.search(/\S+$/);
-        if (start === -1) return;
-        const prefix = before.slice(start);
-        const lower = prefix.replace(/^@/, "").toLowerCase();
-        const users = [...(chat.chatters.get(target) ?? [])].map((u) => (prefix.startsWith("@") ? `@${u}` : u));
-        const pool = prefix.startsWith("@") ? users : [...emoteNames(target), ...users];
-        const matches = [...new Set(pool)]
-          .filter((n) => n.replace(/^@/, "").toLowerCase().startsWith(lower))
-          .sort((a, b) => a.length - b.length || a.localeCompare(b))
-          .slice(0, 50);
-        if (!matches.length) return;
-        c = { prefix, matches, idx: -1, start };
-        completion.current = c;
-      }
-      c.idx = (c.idx + (e.shiftKey ? -1 : 1) + c.matches.length) % c.matches.length;
-      const word = c.matches[c.idx];
-      const rest = input.slice(c.start).replace(/^\S*/, "");
-      const next = `${input.slice(0, c.start)}${word}${rest.startsWith(" ") ? rest : ` ${rest}`}`;
-      setInput(next);
-      requestAnimationFrame(() => {
-        const pos = c!.start + word.length + 1;
-        el.setSelectionRange(pos, pos);
-      });
-      return;
-    }
-    completion.current = null;
-    if (e.key === "Escape" && replyTo) {
-      e.preventDefault();
-      e.stopPropagation();
-      setReplyTo(null);
-      return;
-    }
-    if (e.key === "Enter" && target && input.trim().startsWith("/")) {
-      // Unvollständig getippter Befehl ohne Leerzeichen ("/ti") → Vorschlag übernehmen
-      const exact = cmdSuggestions.some((c) => `/${c.name}` === input.trim());
-      if (cmdSuggestions.length && !exact) {
-        e.preventDefault();
-        pickCommand(cmdSuggestions[Math.min(cmdIdx, cmdSuggestions.length - 1)].name);
-        return;
-      }
-      const res = runCommand(target, input);
-      if (res.handled) {
-        setInput("");
-        setReplyTo(null);
-        if (res.openUser) {
-          const r = inputRef.current?.getBoundingClientRect();
-          setCard({ login: res.openUser, displayName: res.openUser, channel: target, x: r?.left ?? 100, y: (r?.top ?? 400) - 10 });
-        }
-        return;
-      }
-    }
-    if (e.key === "Enter") {
-      const reply = replyTo && replyTo.channel === target ? replyTo : undefined;
-      if (target && sendMessage(target, input, reply)) {
-        for (const w of input.split(/\s+/)) if (emoteNames(target).includes(w)) rememberEmote(w);
-        setInput("");
-        setReplyTo(null);
-      }
-    }
-  };
 
   const modes: string[] = [];
   if (room?.emoteOnly) modes.push(t("Nur Emotes"));
@@ -417,70 +319,26 @@ export function ChatPanel({ channels, active, onActive, loggedIn, userId, onLogi
         </div>
       )}
 
-      {loggedIn && cmdSuggestions.length > 0 && (
-        <div className="cmd-suggest">
-          {cmdSuggestions.map((c, i) => (
-            <button
-              key={c.name}
-              className={i === Math.min(cmdIdx, cmdSuggestions.length - 1) ? "active" : ""}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                pickCommand(c.name);
-              }}
-            >
-              <b>/{c.name}</b>
-              {c.args && <span className="cmd-args">{c.args}</span>}
-              <small>{t(c.desc)}</small>
-              {c.group !== "user" && <em>{c.group === "mod" ? "Mod" : t("Streamer")}</em>}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="chat-input">
-        {loggedIn ? (
-          <>
-            {mixed && channels.length > 1 && (
-              <select value={target} onChange={(e) => setSendTarget(e.target.value)} title={t("Senden an")}>
-                {channels.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            )}
-            <div className="input-wrap">
-              <textarea
-                ref={inputRef}
-                rows={1}
-                value={input}
-                disabled={!target || !irc.canSend}
-                onChange={(e) => {
-                  completion.current = null;
-                  setCmdIdx(0);
-                  // Eingefügte Zeilenumbrüche zu Leerzeichen
-                  setInput(e.target.value.replace(/\r?\n/g, " "));
-                }}
-                onKeyDown={onKey}
-                placeholder={
-                  replyTo ? t("Antwort an @{name}…", { name: replyTo.name }) : target ? t("Nachricht an #{ch}", { ch: target }) : t("Kein Kanal")
-                }
-                maxLength={500}
-              />
-              <button
-                className="emote-btn"
-                title="Emotes"
-                disabled={!target}
-                onClick={() => setPickerOpen((v) => !v)}
-              >
-                <Icon name="smile" />
-              </button>
-            </div>
-          </>
-        ) : (
+      {loggedIn ? (
+        <ChatInput
+          ref={inputRef}
+          target={target}
+          canSend={irc.canSend}
+          selectFrom={mixed && channels.length > 1 ? channels : undefined}
+          onSelectTarget={setSendTarget}
+          replyTo={replyTo}
+          onReplyDone={endReply}
+          onOpenUser={openUser}
+          onTogglePicker={togglePicker}
+          lang={settings.language}
+        />
+      ) : (
+        <div className="chat-input">
           <button className="login-hint" onClick={onLogin}>
             {t("Anmelden, um zu chatten")}
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {card && (
         <UserCard
           key={`${card.login}-${card.whisper ? "w" : "m"}`}

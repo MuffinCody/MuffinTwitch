@@ -91,10 +91,18 @@
 .chat-input { position: relative; }
 .input-wrap { flex: 1; min-width: 0; display: flex; align-items: center; background: var(--bg-3); border: 1px solid var(--line); border-radius: 6px; }
 .input-wrap:focus-within { border-color: var(--accent); }
-.input-wrap textarea {
-  flex: 1; min-width: 0; border: 0; background: transparent; outline: none; resize: none;
-  font: inherit; color: inherit; line-height: 1.35; padding: 5px 8px; max-height: 140px;
-  overflow-y: auto; overflow-wrap: anywhere; user-select: text;
+/* Eingabefeld und unsichtbarer Zwilling liegen übereinander; der Zwilling bestimmt die Höhe
+   (bis ca. 6 Zeilen, danach scrollt das Feld). Beide müssen gleich umbrechen. */
+.grow { flex: 1; min-width: 0; display: grid; }
+.grow > .grow-text, .grow > textarea {
+  grid-area: 1 / 1; min-width: 0; margin: 0; border: 0; padding: 5px 8px;
+  font: inherit; line-height: 1.35; letter-spacing: inherit;
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal;
+}
+.grow > .grow-text { visibility: hidden; pointer-events: none; user-select: none; max-height: 140px; overflow: hidden; }
+.grow > textarea {
+  width: 100%; height: 100%; min-height: 0; resize: none; outline: none;
+  background: transparent; color: inherit; overflow-y: auto; user-select: text;
 }
 .input-wrap { align-items: flex-end; }
 .input-wrap .emote-btn { margin-bottom: 2px; }
